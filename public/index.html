@@ -554,10 +554,11 @@ async function showDesk() {
 
 // ---------------- My Closed Properties: a list you type in, Call this week, and a record with the call/text/note log ----------------
 // CL holds what's on screen. Every read and save goes through the closed_* database functions, which check whose closing it is.
-let CL = { rows:[], tab:"all", q:"", sort:["closed", -1], who:"", agents:[], open:null, form:null };
+let CL = { rows:[], tab:"all", q:"", type:"", sort:["closed", -1], who:"", agents:[], open:null, form:null };
 const OUTCOMES = ["Talked", "Left voicemail", "No answer", "Wrong number", "Do not call"];
 const cKey = r => r.id + "|" + r.side;
-const cSide = s => s === "listing" ? "Seller" : "Buyer";
+const cSide = r => r.rental ? (r.side === "listing" ? "Landlord" : "Tenant") : r.side === "listing" ? "Seller" : "Buyer";
+const inType = r => !CL.type || (CL.type === "rentals") === !!r.rental;   // the Sales / Rentals picker
 const cStat = r => !r.clients.length ? "need" : r.clients.every(c => c.ok) ? "ok" : "check";
 const CST = { need:"Need client", check:"Check name", ok:"Confirmed" };
 const cPill = r => `<span class="st ${cStat(r)}">${CST[cStat(r)]}</span>`;
@@ -573,7 +574,7 @@ function callList() {
     if (!c.phone || c.dnc || seen.has(c.contact) || (c.bad_phone && !c.week)) continue;
     if (!c.ok && r.side === "listing") continue;   // tax records show today's owner, so an unchecked seller name may be the buyer
     const closed = cDay(r.closed); let ann = null;
-    for (const y of [mon.getFullYear(), sun.getFullYear()]) { const a = new Date(closed); a.setFullYear(y); if (a >= mon && a < sun && y > closed.getFullYear()) ann = a; }
+    if (!r.rental) for (const y of [mon.getFullYear(), sun.getFullYear()]) { const a = new Date(closed); a.setFullYear(y); if (a >= mon && a < sun && y > closed.getFullYear()) ann = a; }
     const yrs = ann ? ann.getFullYear() - closed.getFullYear() : 0;
     const quiet = c.before ? Math.round((mon - new Date(c.before)) / 86400000) : null;
     let rank, why;
@@ -600,16 +601,16 @@ async function showClosed() {
 }
 function closedRows() {
   const q = CL.q.toLowerCase(), [k, dir] = CL.sort;
-  const val = { address:r => r.address, city:r => r.city, closed:r => r.closed, price:r => Number(r.price || 0), side:r => cSide(r.side), client:r => r.clients[0]?.name || "~",
+  const val = { address:r => r.address, city:r => r.city, closed:r => r.closed, price:r => Number(r.price || 0), side:r => cSide(r), client:r => r.clients[0]?.name || "~",
                 phone:r => r.clients[0]?.phone || "~", email:r => r.clients[0]?.email || "~", status:r => cStat(r) }[k];
-  return CL.rows.filter(r => (CL.tab === "all" || CL.view?.has(cKey(r))) &&
+  return CL.rows.filter(r => inType(r) && (CL.tab === "all" || CL.view?.has(cKey(r))) &&
       (!q || [r.address, r.city, r.mls, ...r.clients.flatMap(c => [c.name, c.phone, c.email])].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => { const x = val(a) ?? "", y = val(b) ?? ""; return (x < y ? -1 : x > y ? 1 : 0) * dir; });
 }
 function setTab(t) { CL.tab = t; CL.view = new Set(CL.rows.filter(r => cStat(r) === t).map(cKey)); }   // a row stays put while you type in it
 function drawTabs() {
-  const n = s => CL.rows.filter(r => cStat(r) === s).length, calls = callList();
-  $("ctabs").innerHTML = [["all", `All closed (${CL.rows.length})`], ["calls", `Call this week (${calls.filter(x => weekDone(x.c)).length} of ${calls.length} done)`],
+  const all = CL.rows.filter(inType), n = s => all.filter(r => cStat(r) === s).length, calls = callList();
+  $("ctabs").innerHTML = [["all", `All closed (${all.length})`], ["calls", `Call this week (${calls.filter(x => weekDone(x.c)).length} of ${calls.length} done)`],
     ["need", `Need client (${n("need")})`], ["check", `Check name (${n("check")})`], ["ok", `Confirmed (${n("ok")})`]]
     .map(([k, l]) => `<button data-t="${k}" class="${CL.tab === k ? "on" : ""}">${l}</button>`).join("");
   $("ctabs").querySelectorAll("button").forEach(b => b.onclick = () => { setTab(b.dataset.t); say(""); drawTabs(); drawList(); });
@@ -617,28 +618,30 @@ function drawTabs() {
 function drawClosed() {
   app.innerHTML = `<div class="cbar"><input type="search" id="cq" placeholder="Search address, client, phone" aria-label="Search closings" value="${esc(CL.q)}">
       ${ME.boss ? `<select id="cw" aria-label="Whose closings"><option value="">My closings</option>${CL.agents.filter(a => a.id !== ME.id).map(a => `<option value="${a.id || "former"}" ${CL.who === (a.id || "former") ? "selected" : ""}>${esc(a.name)} (${a.n})</option>`).join("")}</select>` : ""}
+      <select id="cty" aria-label="Sales or rentals"><option value="">Sales and rentals</option><option value="sales" ${CL.type === "sales" ? "selected" : ""}>Sales only</option><option value="rentals" ${CL.type === "rentals" ? "selected" : ""}>Rentals only</option></select>
       <button class="btn small ghost" id="cx">Export to Excel</button></div>
     <div class="ctabs" id="ctabs"></div><div class="lwrap" id="clist"></div><p id="cmsg" class="msg" role="status"></p>`;
   $("cq").oninput = e => { CL.q = e.target.value; drawList(); };
   if ($("cw")) $("cw").onchange = e => { CL.who = e.target.value; CL.q = ""; CL.tab = "all"; closeRec(); showClosed(); };
+  $("cty").onchange = e => { CL.type = e.target.value; drawTabs(); drawList(); };
   $("cx").onclick = exportClosed;
   drawTabs(); drawList();
 }
 const cell = (r, f) => { const c = r.clients[0], v = c?.[f];
   return `<td class="ed" tabindex="0" data-f="${f}" title="${esc(v || "")}">${v ? esc(v) + (f === "phone" && c.bad_phone ? ` <span class="st need">Wrong number</span>` : "") + (f === "name" && r.clients.length > 1 ? ` <span class="st plain">+${r.clients.length - 1}</span>` : "") : `<span class="add">Click to add</span>`}</td>`; };
-const rowHtml = r => `<td><button class="lnk" data-open>${esc(r.address)}</button></td><td>${esc(r.city || "")}</td><td>${cDay(r.closed).toLocaleDateString("en-US", { month:"2-digit", day:"2-digit", year:"2-digit" })}</td><td>${money(r.price)}</td><td>${cSide(r.side)}</td>
+const rowHtml = r => `<td><button class="lnk" data-open>${esc(r.address)}</button></td><td>${esc(r.city || "")}</td><td>${cDay(r.closed).toLocaleDateString("en-US", { month:"2-digit", day:"2-digit", year:"2-digit" })}</td><td>${money(r.price)}</td><td>${cSide(r)}</td>
   ${cell(r, "name")}${cell(r, "phone")}${cell(r, "email")}<td>${cPill(r)}</td>`;
 const isPhone = () => matchMedia("(max-width: 860px)").matches;
 function drawList() {
   const box = $("clist"); if (!box) return;
   if (CL.tab === "calls") return drawCalls(box);
   const rows = closedRows(), small = isPhone();
-  if (!rows.length) { box.innerHTML = `<p class="empty" style="padding:16px">${CL.rows.length ? "Nothing matches." : "No closings in the last 5 years."}</p>`; return; }
+  if (!rows.length) { box.innerHTML = `<p class="empty" style="padding:16px">${CL.rows.length ? "Nothing matches." : "No closings yet."}</p>`; return; }
   const heads = small ? [["address","Address"],["client","Client"],["status","Status"]]
     : [["address","Address"],["city","City"],["closed","Closed"],["price","Price"],["side","Side"],["client","Client"],["phone","Phone"],["email","Email"],["status","Status"]];
   const arrow = k => CL.sort[0] === k ? (CL.sort[1] > 0 ? " ▲" : " ▼") : "";
   box.innerHTML = `<table class="list"><thead><tr>${heads.map(([k, l]) => `<th><button data-s="${k}">${l}${arrow(k)}</button></th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr data-k="${cKey(r)}">${small
-    ? `<td style="white-space:normal;padding:8px 10px"><button class="lnk" data-open>${esc(r.address)}</button><div class="meta" style="margin:0">${fmtDate(r.closed)} · ${cSide(r.side)}</div></td><td style="white-space:normal">${r.clients.length ? esc(r.clients.map(c => c.name).join(", ")) : `<span class="add">Add</span>`}</td><td>${cPill(r)}</td>`
+    ? `<td style="white-space:normal;padding:8px 10px"><button class="lnk" data-open>${esc(r.address)}</button><div class="meta" style="margin:0">${fmtDate(r.closed)} · ${cSide(r)}</div></td><td style="white-space:normal">${r.clients.length ? esc(r.clients.map(c => c.name).join(", ")) : `<span class="add">Add</span>`}</td><td>${cPill(r)}</td>`
     : rowHtml(r)}</tr>`).join("")}</tbody></table>`;
   box.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { const k = b.dataset.s; CL.sort = [k, CL.sort[0] === k ? -CL.sort[1] : k === "closed" || k === "price" ? -1 : 1]; drawList(); });
   box.querySelectorAll("tbody tr").forEach(tr => {
@@ -715,7 +718,7 @@ async function openRec(key, deal = null, form = null) {
   CL.open = { key, deal: c?.deal || null };
   const canPhone = c?.phone && !c.dnc, dig = (c?.phone || "").replace(/\D/g, "");
   rec.innerHTML = `<button class="btn small ghost x" id="rx">Close</button><h2>${esc(r.address)}</h2>
-    <div class="meta">${esc([r.city, r.state].filter(Boolean).join(", "))} · closed ${fmtDate(r.closed)} · ${money(r.price)} · my side: ${cSide(r.side)}</div>
+    <div class="meta">${esc([r.city, r.state].filter(Boolean).join(", "))} · closed ${fmtDate(r.closed)} · ${money(r.price)} · my side: ${cSide(r)}</div>
     ${r.clients.length > 1 ? `<div class="chips" style="margin:14px 0 0">${r.clients.map(x => `<button class="chip ${x.deal === c?.deal ? "on" : ""}" data-d="${x.deal}">${esc(x.name)}</button>`).join("")}</div>` : ""}
     ${c && !c.ok ? `<div class="hotbar"><strong>Is ${esc(c.name)} your client?</strong><br>${r.side === "listing" ? "This name came from public records, so it could be the person who bought the home." : "This name came from public records."}
       <div style="display:flex;gap:8px;margin-top:10px"><button class="btn small" id="ryes">Yes, my client</button><button class="btn small ghost" id="rno">Not my client</button></div></div>` : ""}
@@ -778,7 +781,7 @@ function exportClosed() {
   const q = v => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
   const rows = CL.tab === "calls" ? callList().map(x => ({ ...x.r, clients:[x.c] })) : closedRows();
   const lines = [["Address","City","State","Closed","Price","My side","Client","Phone","Email","Status"], ...rows.flatMap(r => (r.clients.length ? r.clients : [{}]).map(c =>
-    [r.address, r.city, r.state, r.closed, r.price, cSide(r.side), c.name, c.phone, c.email, CST[!c.name ? "need" : c.ok ? "ok" : "check"]]))];
+    [r.address, r.city, r.state, r.closed, r.price, cSide(r), c.name, c.phone, c.email, CST[!c.name ? "need" : c.ok ? "ok" : "check"]]))];
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.map(l => l.map(q).join(",")).join("\r\n")], { type:"text/csv" })); a.download = "My Closed Properties.csv"; a.click(); URL.revokeObjectURL(a.href);
 }
 
