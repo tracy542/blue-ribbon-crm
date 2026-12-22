@@ -123,6 +123,41 @@
   .modal { position:fixed; inset:0; background:rgba(10,16,30,.55); display:none; align-items:flex-start; justify-content:center; padding:40px 16px; z-index:50; overflow:auto }
   .modal.open { display:flex } .modal .panel { width:min(560px,100%) }
 
+  /* ---------- My Closed Properties: SharePoint-style list + record panel ---------- */
+  main.wide { max-width:none; padding:0 12px 48px }
+  .cbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:14px 0 }
+  .cbar input[type=search] { flex:0 1 300px } .cbar select { width:auto; max-width:320px } .cbar .btn { margin-left:auto }
+  .ctabs { display:flex; gap:24px; border-bottom:1px solid #CFD4DA; overflow-x:auto }
+  .ctabs button { border:0; background:none; font:17px Inter, system-ui, sans-serif; color:var(--ink); padding:12px 0; min-height:48px; white-space:nowrap; cursor:pointer; border-bottom:4px solid transparent }
+  .ctabs button.on { font-weight:700; border-bottom-color:var(--navy) }
+  .lwrap { background:#fff; border:1px solid var(--line); border-top:0; overflow-x:auto }
+  .list { border-collapse:collapse; width:100% }
+  .list th { text-align:left; padding:0; border-bottom:1px solid #CFD4DA; white-space:nowrap }
+  .list th button { border:0; background:none; font:600 16px Inter, system-ui, sans-serif; color:var(--muted); padding:12px 8px; min-height:46px; cursor:pointer }
+  .list th.plain { font-weight:600; font-size:16px; color:var(--muted); padding:12px 10px }
+  .list { font-size:16px } .list td[data-f] { max-width:190px; overflow:hidden; text-overflow:ellipsis } .list td[data-f=email] { max-width:145px }
+  .list td { padding:0 8px; height:50px; border-bottom:1px solid #ECEEF1; white-space:nowrap }
+  .list tr:hover td { background:#F7F9FC }
+  .list .lnk { border:0; background:none; font:600 16px Inter, system-ui, sans-serif; color:var(--navy); padding:8px 0; min-height:44px; cursor:pointer; text-align:left }
+  .list td.ed { cursor:text } .list td.ed:hover { box-shadow:inset 0 0 0 1px #9DB4DA }
+  .list td input { min-height:44px; padding:6px 8px; border:2px solid #2E6FD8; border-radius:4px; min-width:170px }
+  .list .add { color:#6A717C } .list .why2 { white-space:normal; min-width:180px }
+  .st { display:inline-block; padding:4px 10px; border-radius:4px; font-size:15px; font-weight:600; white-space:nowrap }
+  .st.ok { background:#DFF2E5; color:#1E6B3A } .st.check { background:#FFF0C2; color:#6B4D00 } .st.need { background:#FDE3DE; color:#98280F } .st.plain { background:#E9ECF1; color:#3A3F48 }
+  .rec { position:fixed; inset:0 0 0 auto; width:min(520px,100%); background:#fff; border-left:1px solid #CFD4DA; box-shadow:-6px 0 24px rgba(10,16,30,.18); z-index:30; overflow-y:auto; padding:18px 22px 40px; display:none }
+  .rec.open { display:block } .rec h2 { margin:0; font-size:22px } .rec h3 { font-size:18px; margin:24px 0 8px }
+  .rec .x { float:right; margin-left:12px }
+  .rec .acts { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin:16px 0 4px } .rec .acts .btn { padding:0 6px }
+  .rec .acts .btn[aria-disabled=true], .rec .acts .btn:disabled { opacity:.4; cursor:default }
+  .outs { display:flex; flex-wrap:wrap; gap:8px } .outs button { min-height:46px; padding:0 14px; border:1px solid #C9CED6; border-radius:10px; background:#fff; font:16px Inter, system-ui, sans-serif; cursor:pointer }
+  .outs button.on { background:var(--navy); color:#fff; border-color:var(--navy); font-weight:600 }
+  .formbox { border:1px solid #C9D6EC; background:#F5F8FD; border-radius:12px; padding:14px; margin-top:12px } .formbox label:first-child { margin-top:0 }
+  .hist { border-top:1px solid #ECEEF1; padding:12px 0 } .hist .t { white-space:pre-wrap; overflow-wrap:anywhere }
+  .hist.txt .t { background:#E3EAF5; border-radius:12px; padding:10px 12px; margin-top:6px } .hist.txt.in .t { background:#EFEFEF }
+
+  main.wide .cbar .btn { white-space:nowrap }
+  @media (max-width:860px) { .cbar input[type=search], .cbar select { flex:1 1 100%; max-width:none } #cx { display:none } .list, .list .lnk { font-size:17px } }
+
   /* ---------- Phone: menu slides in, tiles 2x2, table stacks ---------- */
   @media (max-width: 860px) {
     .side { position:fixed; inset:0 auto 0 0; z-index:20; transform:translateX(-100%); transition:transform .2s; box-shadow:4px 0 20px rgba(0,0,0,.25) }
@@ -243,6 +278,7 @@ async function chrome(title, active) {
   $("title").textContent = title;
   side.classList.remove("open");
   tilesEl.innerHTML = "";
+  app.classList.remove("wide"); closeRec(); if (!ME.staff) $("search").style.display = "";
   const n = ME.staff ? { need:0, hot:0, today:0, late:0, pond:0, crm:0 } : await counts();
   const link = (h, label, key, count) => {
     const ext = h.startsWith("http");
@@ -516,13 +552,234 @@ async function showDesk() {
     <p class="note">Coming: paperwork status from the nightly compliance check (zipForm / dotloop WAFFL folder), and CDA status and payout from the CDA desk.</p>`;
 }
 
-// ---------------- My Closed Properties ----------------
+// ---------------- My Closed Properties: a list you type in, Call this week, and a record with the call/text/note log ----------------
+// CL holds what's on screen. Every read and save goes through the closed_* database functions, which check whose closing it is.
+let CL = { rows:[], tab:"all", q:"", sort:["closed", -1], who:"", agents:[], open:null, form:null };
+const OUTCOMES = ["Talked", "Left voicemail", "No answer", "Wrong number", "Do not call"];
+const cKey = r => r.id + "|" + r.side;
+const cSide = s => s === "listing" ? "Seller" : "Buyer";
+const cStat = r => !r.clients.length ? "need" : r.clients.every(c => c.ok) ? "ok" : "check";
+const CST = { need:"Need client", check:"Check name", ok:"Confirmed" };
+const cPill = r => `<span class="st ${cStat(r)}">${CST[cStat(r)]}</span>`;
+const cDay = d => new Date(d + "T12:00:00");
+const shortDay = d => new Date(d).toLocaleDateString("en-US", { month:"short", day:"numeric", timeZone:TZ });
+
+// Call this week: up to 10 people we are sure enough about, best reasons first. Someone called this week stays on, marked done.
+function callList() {
+  const now = etNow(), mon = new Date(now); mon.setHours(0,0,0,0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+  const sun = new Date(mon); sun.setDate(sun.getDate() + 7);
+  const seen = new Set(), out = [];
+  for (const r of CL.rows) for (const c of r.clients) {
+    if (!c.phone || c.dnc || seen.has(c.contact) || (c.bad_phone && !c.week)) continue;
+    if (!c.ok && r.side === "listing") continue;   // tax records show today's owner, so an unchecked seller name may be the buyer
+    const closed = cDay(r.closed); let ann = null;
+    for (const y of [mon.getFullYear(), sun.getFullYear()]) { const a = new Date(closed); a.setFullYear(y); if (a >= mon && a < sun && y > closed.getFullYear()) ann = a; }
+    const yrs = ann ? ann.getFullYear() - closed.getFullYear() : 0;
+    const quiet = c.before ? Math.round((mon - new Date(c.before)) / 86400000) : null;
+    let rank, why;
+    if (c.due_week) { rank = 0; why = "You set a call for this week"; }
+    else if (ann) { rank = 1; why = `${r.side === "listing" ? "Sold" : "Bought"} ${yrs} ${yrs === 1 ? "year" : "years"} ago on ${ann.toLocaleDateString("en-US", { month:"short", day:"numeric" })}`; }
+    else if (quiet === null) { rank = 2; why = "No contact logged yet"; }
+    else if (quiet > 90) { rank = 3; why = `Last contact ${shortDay(c.before)}`; }
+    else continue;
+    seen.add(c.contact); out.push({ r, c, rank, why, tie: rank === 3 ? -quiet : -closed });
+  }
+  return out.sort((a, b) => a.rank - b.rank || a.tie - b.tie).slice(0, 10);
+}
+const weekDone = c => c.week && c.week.outcome !== "No answer";
+const weekText = c => !c.week ? "" : c.week.kind === "text" ? `Texted ${shortDay(c.week.at)}` : `${c.week.outcome} ${shortDay(c.week.at)}`;
+
 async function showClosed() {
   await chrome("My Closed Properties", "closed");
-  const { data: deals } = await sb.from("deals").select("*").eq("agent_id", ME.id).eq("status","closed").order("closed_at", { ascending:false }).limit(500);
-  app.innerHTML = (deals || []).length ? `<div class="tbl"><div class="tr th d5"><span>Property</span><span>Side</span><span>Closed</span><span>Closing date</span><span>Price</span></div>` +
-    deals.map(d => `<div class="tr d5"><span class="nm">${esc(d.address)}</span><span>${SIDES[d.side] || d.side}</span><span>${d.closed_at ? fmtDay(d.closed_at) : "—"}</span><span>${fmtDate(d.closing_date)}</span><span>${money(d.price)}</span></div>`).join("") + `</div>`
-    : `<p class="empty">No closed deals in the CRM yet. Deals you close here show up on this page. Older closings from Bright come later.</p>`;
+  app.innerHTML = `<p class="empty">Loading…</p>`;
+  if (ME.boss && !CL.agents.length) CL.agents = (await sb.rpc("closed_agents")).data || [];
+  const former = CL.who === "former";
+  const { data, error } = await sb.rpc("closed_list", { p_agent: CL.who && !former ? CL.who : null, p_former: former });
+  if (error || !data?.ok) { app.innerHTML = `<p class="empty">${error ? "Couldn't load the list. Refresh the page, and email Tracy if it keeps happening." : "This page isn't open yet. Tracy will let you know when it is."}</p>`; return; }
+  CL.rows = data.rows; app.classList.add("wide"); $("search").style.display = "none"; drawClosed();   // this page has its own search box
+}
+function closedRows() {
+  const q = CL.q.toLowerCase(), [k, dir] = CL.sort;
+  const val = { address:r => r.address, city:r => r.city, closed:r => r.closed, price:r => Number(r.price || 0), side:r => cSide(r.side), client:r => r.clients[0]?.name || "~",
+                phone:r => r.clients[0]?.phone || "~", email:r => r.clients[0]?.email || "~", status:r => cStat(r) }[k];
+  return CL.rows.filter(r => (CL.tab === "all" || CL.view?.has(cKey(r))) &&
+      (!q || [r.address, r.city, r.mls, ...r.clients.flatMap(c => [c.name, c.phone, c.email])].join(" ").toLowerCase().includes(q)))
+    .sort((a, b) => { const x = val(a) ?? "", y = val(b) ?? ""; return (x < y ? -1 : x > y ? 1 : 0) * dir; });
+}
+function setTab(t) { CL.tab = t; CL.view = new Set(CL.rows.filter(r => cStat(r) === t).map(cKey)); }   // a row stays put while you type in it
+function drawTabs() {
+  const n = s => CL.rows.filter(r => cStat(r) === s).length, calls = callList();
+  $("ctabs").innerHTML = [["all", `All closed (${CL.rows.length})`], ["calls", `Call this week (${calls.filter(x => weekDone(x.c)).length} of ${calls.length} done)`],
+    ["need", `Need client (${n("need")})`], ["check", `Check name (${n("check")})`], ["ok", `Confirmed (${n("ok")})`]]
+    .map(([k, l]) => `<button data-t="${k}" class="${CL.tab === k ? "on" : ""}">${l}</button>`).join("");
+  $("ctabs").querySelectorAll("button").forEach(b => b.onclick = () => { setTab(b.dataset.t); say(""); drawTabs(); drawList(); });
+}
+function drawClosed() {
+  app.innerHTML = `<div class="cbar"><input type="search" id="cq" placeholder="Search address, client, phone" aria-label="Search closings" value="${esc(CL.q)}">
+      ${ME.boss ? `<select id="cw" aria-label="Whose closings"><option value="">My closings</option>${CL.agents.filter(a => a.id !== ME.id).map(a => `<option value="${a.id || "former"}" ${CL.who === (a.id || "former") ? "selected" : ""}>${esc(a.name)} (${a.n})</option>`).join("")}</select>` : ""}
+      <button class="btn small ghost" id="cx">Export to Excel</button></div>
+    <div class="ctabs" id="ctabs"></div><div class="lwrap" id="clist"></div><p id="cmsg" class="msg" role="status"></p>`;
+  $("cq").oninput = e => { CL.q = e.target.value; drawList(); };
+  if ($("cw")) $("cw").onchange = e => { CL.who = e.target.value; CL.q = ""; CL.tab = "all"; closeRec(); showClosed(); };
+  $("cx").onclick = exportClosed;
+  drawTabs(); drawList();
+}
+const cell = (r, f) => { const c = r.clients[0], v = c?.[f];
+  return `<td class="ed" tabindex="0" data-f="${f}" title="${esc(v || "")}">${v ? esc(v) + (f === "phone" && c.bad_phone ? ` <span class="st need">Wrong number</span>` : "") + (f === "name" && r.clients.length > 1 ? ` <span class="st plain">+${r.clients.length - 1}</span>` : "") : `<span class="add">Click to add</span>`}</td>`; };
+const rowHtml = r => `<td><button class="lnk" data-open>${esc(r.address)}</button></td><td>${esc(r.city || "")}</td><td>${cDay(r.closed).toLocaleDateString("en-US", { month:"2-digit", day:"2-digit", year:"2-digit" })}</td><td>${money(r.price)}</td><td>${cSide(r.side)}</td>
+  ${cell(r, "name")}${cell(r, "phone")}${cell(r, "email")}<td>${cPill(r)}</td>`;
+const isPhone = () => matchMedia("(max-width: 860px)").matches;
+function drawList() {
+  const box = $("clist"); if (!box) return;
+  if (CL.tab === "calls") return drawCalls(box);
+  const rows = closedRows(), small = isPhone();
+  if (!rows.length) { box.innerHTML = `<p class="empty" style="padding:16px">${CL.rows.length ? "Nothing matches." : "No closings in the last 5 years."}</p>`; return; }
+  const heads = small ? [["address","Address"],["client","Client"],["status","Status"]]
+    : [["address","Address"],["city","City"],["closed","Closed"],["price","Price"],["side","Side"],["client","Client"],["phone","Phone"],["email","Email"],["status","Status"]];
+  const arrow = k => CL.sort[0] === k ? (CL.sort[1] > 0 ? " ▲" : " ▼") : "";
+  box.innerHTML = `<table class="list"><thead><tr>${heads.map(([k, l]) => `<th><button data-s="${k}">${l}${arrow(k)}</button></th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr data-k="${cKey(r)}">${small
+    ? `<td style="white-space:normal;padding:8px 10px"><button class="lnk" data-open>${esc(r.address)}</button><div class="meta" style="margin:0">${fmtDate(r.closed)} · ${cSide(r.side)}</div></td><td style="white-space:normal">${r.clients.length ? esc(r.clients.map(c => c.name).join(", ")) : `<span class="add">Add</span>`}</td><td>${cPill(r)}</td>`
+    : rowHtml(r)}</tr>`).join("")}</tbody></table>`;
+  box.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { const k = b.dataset.s; CL.sort = [k, CL.sort[0] === k ? -CL.sort[1] : k === "closed" || k === "price" ? -1 : 1]; drawList(); });
+  box.querySelectorAll("tbody tr").forEach(tr => {
+    if (small) tr.onclick = () => openRec(tr.dataset.k);
+    else wireRow(tr); });
+}
+function wireRow(tr) {
+  tr.querySelector("[data-open]").onclick = () => openRec(tr.dataset.k);
+  tr.querySelectorAll("td.ed").forEach(td => { td.onclick = () => editCell(td);
+    td.onkeydown = e => { if (e.target === td && e.key === "Enter") { e.preventDefault(); editCell(td); } }; });
+}
+const findRow = k => CL.rows.find(r => cKey(r) === k);
+
+// Type in a box: Enter saves and drops to the next row, Tab moves across, Esc cancels
+function editCell(td) {
+  if (!td || td.querySelector("input")) return;
+  const tr = td.parentElement, key = tr.dataset.k, f = td.dataset.f, r = findRow(key), was = r.clients[0]?.[f] || "";
+  td.innerHTML = `<input type="${f === "email" ? "email" : f === "phone" ? "tel" : "text"}" value="${esc(was)}" aria-label="${f}" autocomplete="off">`;
+  const inp = td.firstElementChild; inp.focus(); inp.select();
+  let done = false;
+  const finish = async (next) => {
+    if (done) return; done = true;
+    const v = inp.value.trim(); td.textContent = v;   // the box closes right away; the save catches up
+    const go = () => { if (next === "down") editCell(tr.nextElementSibling?.querySelector(`[data-f=${f}]`)); if (next === "right") editCell(tr.querySelector({ name:"[data-f=phone]", phone:"[data-f=email]" }[f] || "#none") || tr.nextElementSibling?.querySelector("[data-f=name]")); };
+    if (v === was || (f === "name" && !v)) { redrawRow(key); go(); return; }
+    const saving = saveClient(r, r.clients[0]?.deal || null, { [f]: v });
+    if (!r.clients[0] && f === "name" && next === "right") await saving;   // the name has to exist before a phone can go with it
+    else if (next === "down") go();
+    const ok = await saving;
+    if (!ok) { done = true; const t = $("clist")?.querySelector(`tr[data-k="${key}"] [data-f=${f}]`); if (t) { editCell(t); const i = t.querySelector("input"); if (i) i.value = v; } return; }
+    if (next === "right") go();
+  };
+  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); finish("down"); } else if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); finish("right"); } else if (e.key === "Escape") { done = true; td.textContent = ""; redrawRow(key); td.focus(); } };
+  inp.onblur = () => finish();
+}
+function redrawRow(key) {
+  const tr = $("clist")?.querySelector(`tr[data-k="${key}"]`), r = findRow(key); if (!tr || !r || isPhone() || CL.tab === "calls") return;
+  const busy = [...tr.querySelectorAll("td.ed input")].find(i => i === document.activeElement), bf = busy?.parentElement.dataset.f;   // don't wipe a box someone is typing in
+  const val = busy?.value; tr.innerHTML = rowHtml(r); wireRow(tr);
+  if (bf) { const td = tr.querySelector(`[data-f=${bf}]`); editCell(td); td.querySelector("input").value = val; }
+}
+async function reloadRows() {
+  const former = CL.who === "former", { data } = await sb.rpc("closed_list", { p_agent: CL.who && !former ? CL.who : null, p_former: former });
+  if (data?.ok) CL.rows = data.rows;
+}
+function say(text, bad) { const m = $("cmsg"); if (m) { m.className = "msg " + (bad ? "bad" : "good"); m.textContent = text; } const r = $("rmsg2"); if (r) { r.className = "msg " + (bad ? "bad" : "good"); r.textContent = text; } }
+async function saveClient(r, deal, v, confirm = false) {
+  const { data, error } = await sb.rpc("closed_save_client", { p_property:r.id, p_side:r.side, p_deal:deal, p_name:v.name ?? null, p_phone:v.phone ?? null, p_email:v.email ?? null, p_confirm:confirm });
+  if (error || !data?.ok) { say("Didn't save: " + (data?.error || "try again"), true); return false; }
+  await reloadRows(); say(`Saved: ${r.address}`); redrawRow(cKey(r)); if ($("ctabs")) drawTabs(); return data.deal;
+}
+
+// ---- Call this week ----
+function drawCalls(box) {
+  const list = callList(), small = isPhone();
+  if (!list.length) { box.innerHTML = `<p class="empty" style="padding:16px">Nobody to call yet. People show up here once they have a phone number and a name you've checked.</p>`; return; }
+  const btns = x => `<button class="btn small" data-a="call">Call</button> <button class="btn small ghost" data-a="text">Text</button> <button class="btn small ghost" data-a="log">Log it</button>`;
+  box.innerHTML = `<table class="list"><thead><tr>${(small ? ["Client"] : ["Client","Why this week","Phone","Property","This week",""]).map(h => `<th class="plain">${h}</th>`).join("")}</tr></thead><tbody>` +
+    list.map((x, i) => { const st = x.c.week ? `<span class="st ${weekDone(x.c) ? "ok" : "check"}">${esc(weekText(x.c))}</span>` : `<span class="st plain">Not called</span>`, nm = `<button class="lnk" data-a="open">${esc(x.c.name)}</button>${x.c.ok ? "" : ` <span class="st check">Check name</span>`}`;
+      return `<tr data-i="${i}">${small ? `<td style="white-space:normal;padding:12px 10px">${nm}<div>${esc(x.why)}</div><div class="meta">${esc(x.r.address)} · ${esc(x.c.phone)}</div><div style="margin:8px 0">${st}</div>${btns(x)}</td>`
+        : `<td>${nm}</td><td class="why2">${esc(x.why)}</td><td>${esc(x.c.phone)}</td><td>${esc(x.r.address)}</td><td>${st}</td><td>${btns(x)}</td>`}</tr>`; }).join("") + `</tbody></table>`;
+  box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const x = list[b.closest("tr").dataset.i], a = b.dataset.a;
+    if (a === "call") location.href = "tel:" + x.c.phone.replace(/\D/g, "");
+    openRec(cKey(x.r), x.c.deal, a === "text" ? "text" : a === "open" ? null : "call"); });
+}
+
+// ---- The record: client details, Call / Text / Email / Note, and everything logged ----
+let rec = document.createElement("aside"); rec.className = "rec"; rec.setAttribute("aria-label", "Closing details"); document.body.appendChild(rec);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !e.target.closest?.(".list")) closeRec(); });
+function closeRec() { rec.classList.remove("open"); rec.innerHTML = ""; CL.open = null; }
+async function openRec(key, deal = null, form = null) {
+  const r = findRow(key); if (!r) return;
+  const c = deal === "new" ? null : r.clients.find(x => x.deal === deal) || r.clients[0] || null;
+  CL.open = { key, deal: c?.deal || null };
+  const canPhone = c?.phone && !c.dnc, dig = (c?.phone || "").replace(/\D/g, "");
+  rec.innerHTML = `<button class="btn small ghost x" id="rx">Close</button><h2>${esc(r.address)}</h2>
+    <div class="meta">${esc([r.city, r.state].filter(Boolean).join(", "))} · closed ${fmtDate(r.closed)} · ${money(r.price)} · my side: ${cSide(r.side)}</div>
+    ${r.clients.length > 1 ? `<div class="chips" style="margin:14px 0 0">${r.clients.map(x => `<button class="chip ${x.deal === c?.deal ? "on" : ""}" data-d="${x.deal}">${esc(x.name)}</button>`).join("")}</div>` : ""}
+    ${c && !c.ok ? `<div class="hotbar"><strong>Is ${esc(c.name)} your client?</strong><br>${r.side === "listing" ? "This name came from public records, so it could be the person who bought the home." : "This name came from public records."}
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn small" id="ryes">Yes, my client</button><button class="btn small ghost" id="rno">Not my client</button></div></div>` : ""}
+    ${c?.dnc ? `<div class="hotbar"><strong>Do not contact.</strong> They asked not to be called or texted.</div>` : ""}
+    ${c ? `<div class="acts">${canPhone ? `<a class="btn small" id="acall" href="tel:${dig}">Call</a>` : `<button class="btn small" disabled>Call</button>`}
+      <button class="btn small" id="atext" ${canPhone ? "" : "disabled"}>Text</button>
+      ${c.email && !c.dnc ? `<a class="btn small ghost" href="mailto:${esc(c.email)}">Email</a>` : `<button class="btn small ghost" disabled>Email</button>`}
+      <button class="btn small ghost" id="anote">Note</button></div>` : ""}
+    <div id="rform"></div><p id="rmsg2" class="msg" role="status"></p>
+    <h3>${c ? "Client" : "Add the client"}</h3>
+    <label for="rn1">Name</label><input type="text" id="rn1" value="${esc(c?.name || "")}" autocomplete="off">
+    <label for="rp1">Phone</label><input type="tel" id="rp1" value="${esc(c?.phone || "")}" autocomplete="off" style="font:17px Inter, system-ui, sans-serif;width:100%;min-height:46px;padding:10px 12px;border:1px solid #C9CED6;border-radius:10px">${c?.bad_phone ? `<div class="msg bad" style="margin-top:4px">Marked wrong number. Type the right one.</div>` : ""}
+    <label for="re1">Email</label><input type="email" id="re1" value="${esc(c?.email || "")}" autocomplete="off">
+    <p style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn small" id="rsave">Save client</button>${c ? `<button class="btn small ghost" id="radd2">Add another client</button>` : ""}</p>
+    ${c ? `<h3>Calls, texts and notes</h3><div id="rhist"><p class="empty">Loading…</p></div>` : ""}`;
+  rec.classList.add("open"); rec.scrollTop = 0;
+  $("rx").onclick = closeRec;
+  rec.querySelectorAll("[data-d]").forEach(b => b.onclick = () => openRec(key, b.dataset.d));
+  const again = async (d, f) => { await openRec(key, d, f); if (isPhone() || CL.tab === "calls") drawList(); };
+  if ($("ryes")) $("ryes").onclick = async () => { if (await saveClient(r, c.deal, {}, true)) again(c.deal); };
+  if ($("rno")) $("rno").onclick = async () => { const { data } = await sb.rpc("closed_not_client", { p_deal:c.deal }); if (!data?.ok) return say("Didn't save: " + (data?.error || "try again"), true);
+    await reloadRows(); redrawRow(key); drawTabs(); await again(null); say("Taken off. Add the right client below."); };
+  if ($("radd2")) $("radd2").onclick = () => openRec(key, "new");
+  $("rsave").onclick = async () => {
+    const v = {}, name = $("rn1").value.trim(), phone = $("rp1").value.trim(), email = $("re1").value.trim();
+    if (!name) return say("Type the client's name first.", true);
+    const diff = !c || name !== c.name; if (diff) v.name = name;
+    if (phone !== (c?.phone || "")) v.phone = phone; if (email !== (c?.email || "")) v.email = email;
+    const d = await saveClient(r, c?.deal || null, v); if (d) { await again(d); say("Saved."); } };
+  if ($("acall")) $("acall").onclick = () => logForm(r, c, "call", again);
+  if ($("atext")) $("atext").onclick = () => logForm(r, c, "text", again);
+  if ($("anote")) $("anote").onclick = () => logForm(r, c, "note", again);
+  if (c && form && !(form === "text" && !canPhone)) logForm(r, c, form, again);
+  if (c) await drawHist(c.deal);
+}
+async function drawHist(deal) {
+  const { data } = await sb.rpc("closed_history", { p_deal:deal }); const box = $("rhist"); if (!box || CL.open?.deal !== deal) return;
+  box.innerHTML = data?.length ? data.map(h => `<div class="hist ${h.kind === "text" ? "txt " + h.direction : ""}"><strong>${h.kind === "call" ? "Call: " + esc(h.outcome || "logged") : h.kind === "text" ? (h.direction === "in" ? "They texted" : h.via === "agent phone" ? "Text, from agent's phone" : "Text") : h.kind === "email" ? "Email" : "Note"}</strong>
+      <div class="meta" style="margin:0">${fmtWhen(h.at)}${h.by ? " · " + esc(h.by) : ""}</div>${h.body ? `<div class="t">${esc(h.body)}</div>` : ""}</div>`).join("") : `<p class="empty">Nothing logged yet.</p>`;
+}
+function logForm(r, c, kind, again) {
+  const first = c.name.split(" ")[0]; let pick = null;
+  $("rform").innerHTML = `<div class="formbox">${kind === "call" ? `<label>How did the call go?</label><div class="outs">${OUTCOMES.map(o => `<button data-o="${o}">${o}</button>`).join("")}</div>
+      <label for="lnote">Notes</label><textarea id="lnote" placeholder="What did they say?"></textarea><label for="lnext">Call again on (optional)</label><input type="date" id="lnext">`
+    : kind === "text" ? `<label for="lnote">Text to ${esc(first)} at ${esc(c.phone)}</label><textarea id="lnote"></textarea><p class="note" style="margin:6px 0 0">This saves your words here, then opens your phone's text app with the message filled in. You press send there. For now, replies come to your phone, not to this page.</p>`
+    : `<label for="lnote">Note about ${esc(first)}</label><textarea id="lnote"></textarea>`}
+    <p style="display:flex;gap:10px;margin-bottom:0"><button class="btn small" id="lgo">${{ call:"Save call", text:"Save and open text", note:"Save note" }[kind]}</button><button class="btn small ghost" id="lno">Cancel</button></p></div>`;
+  $("rform").querySelectorAll("[data-o]").forEach(b => b.onclick = () => { pick = b.dataset.o; $("rform").querySelectorAll("[data-o]").forEach(x => x.classList.toggle("on", x === b)); });
+  if (kind !== "call") $("lnote").focus();
+  $("lno").onclick = () => { $("rform").innerHTML = ""; };
+  $("lgo").onclick = async () => {
+    const body = $("lnote").value.trim(), btn = $("lgo"); btn.disabled = true;
+    const { data, error } = await sb.rpc("closed_log", { p_deal:c.deal, p_kind:kind, p_body:body || null, p_outcome:pick, p_next:$("lnext")?.value || null });
+    if (error || !data?.ok) { btn.disabled = false; return say("Didn't save: " + (data?.error || "try again"), true); }
+    if (kind === "text") location.href = `sms:${c.phone.replace(/\D/g, "")}?&body=${encodeURIComponent(body)}`;
+    await reloadRows(); redrawRow(cKey(r)); drawTabs(); await again(c.deal); say({ call:"Call saved.", text:"Text saved.", note:"Note saved." }[kind]); };
+}
+// Export what's on the screen. One line per client.
+function exportClosed() {
+  const q = v => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+  const rows = CL.tab === "calls" ? callList().map(x => ({ ...x.r, clients:[x.c] })) : closedRows();
+  const lines = [["Address","City","State","Closed","Price","My side","Client","Phone","Email","Status"], ...rows.flatMap(r => (r.clients.length ? r.clients : [{}]).map(c =>
+    [r.address, r.city, r.state, r.closed, r.price, cSide(r.side), c.name, c.phone, c.email, CST[!c.name ? "need" : c.ok ? "ok" : "check"]]))];
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.map(l => l.map(q).join(",")).join("\r\n")], { type:"text/csv" })); a.download = "My Closed Properties.csv"; a.click(); URL.revokeObjectURL(a.href);
 }
 
 // ---------------- My Marketing (Listings & Farming): 12 tiles, six live, six coming soon ----------------
