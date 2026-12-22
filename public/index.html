@@ -21,6 +21,7 @@
   .nav a { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 20px; min-height:48px; color:#fff; text-decoration:none; font-size:17px; border-left:4px solid transparent }
   .nav a:hover { background:rgba(255,255,255,.07) }
   .nav a.on { background:rgba(255,255,255,.12); border-left-color:#7FA8E8; font-weight:600 }
+  .nav .soonlink { display:block; padding:12px 24px; min-height:48px; font-size:17px; opacity:.55 }
   .nav .count { font-size:14px; background:rgba(255,255,255,.18); border-radius:10px; padding:1px 9px }
   .side .foot { margin-top:auto; padding:16px 20px 0; font-size:15px; opacity:.8 }
   .side .foot a { color:#fff }
@@ -127,7 +128,14 @@
   main.wide { max-width:none; padding:0 12px 48px }
   .cbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:14px 0 }
   .cbar input[type=search] { flex:0 1 300px } .cbar select { width:auto; max-width:320px } .cbar .btn { margin-left:auto }
-  .who2 { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-top:14px } .who2 label { margin:0; font-size:18px } .who2 select { flex:0 1 420px; border:2px solid var(--navy); font-weight:600 }
+  .cchips { display:flex; gap:8px; flex-wrap:wrap } .cchips:not(:empty) { padding-bottom:10px } .cchips .chip { font:600 16px Inter, system-ui, sans-serif; cursor:pointer }
+  .list th > div { display:flex; align-items:center } .list th .fb { padding:0 4px 0 1px; font-size:15px } .list th .fb.on { color:#fff } .list th .fb.on span { background:var(--navy); border-radius:4px; padding:4px 7px }
+  .list td { padding:0 5px } .list th button:first-child { padding:12px 3px 12px 5px } .list th .fb { padding:0 4px 0 1px }
+  .list td.ag { max-width:135px; overflow:hidden; text-overflow:ellipsis } .list.b td .lnk { max-width:170px; overflow:hidden; text-overflow:ellipsis; display:block } .list.b td.ct { max-width:105px; overflow:hidden; text-overflow:ellipsis } .list.b td[data-f=name] { max-width:140px } .list.b td[data-f=email] { max-width:115px }
+  .fpop { display:none; position:fixed; z-index:40; width:330px; background:#fff; border:1px solid #C9CED6; border-radius:12px; box-shadow:0 8px 30px rgba(10,16,30,.25); padding:16px } .fpop.open { display:block } .fpop strong { display:block; margin-bottom:8px }
+  .fvals { max-height:300px; overflow-y:auto; margin-top:8px } .fvals label { display:flex; align-items:center; gap:10px; margin:0; min-height:42px; font-weight:400; cursor:pointer } .fvals input { width:22px; height:22px; flex:none } .fvals small { margin-left:auto; padding-right:8px; color:var(--muted); font-size:15px }
+  @media (max-width:860px) { .fpop { left:0; right:0; bottom:0; top:auto; width:auto; border-radius:16px 16px 0 0 } }
+  #cf { display:none }
   .ctabs { display:flex; gap:24px; border-bottom:1px solid #CFD4DA; overflow-x:auto }
   .ctabs button { border:0; background:none; font:17px Inter, system-ui, sans-serif; color:var(--ink); padding:12px 0; min-height:48px; white-space:nowrap; cursor:pointer; border-bottom:4px solid transparent }
   .ctabs button.on { font-weight:700; border-bottom-color:var(--navy) }
@@ -137,7 +145,7 @@
   .list th button { border:0; background:none; font:600 16px Inter, system-ui, sans-serif; color:var(--muted); padding:12px 8px; min-height:46px; cursor:pointer }
   .list th.plain { font-weight:600; font-size:16px; color:var(--muted); padding:12px 10px }
   .list { font-size:16px } .list td[data-f] { max-width:190px; overflow:hidden; text-overflow:ellipsis } .list td[data-f=email] { max-width:145px }
-  .list td { padding:0 8px; height:50px; border-bottom:1px solid #ECEEF1; white-space:nowrap }
+  .list td { padding:0 5px; height:50px; border-bottom:1px solid #ECEEF1; white-space:nowrap }
   .list tr:hover td { background:#F7F9FC }
   .list .lnk { border:0; background:none; font:600 16px Inter, system-ui, sans-serif; color:var(--navy); padding:8px 0; min-height:44px; cursor:pointer; text-align:left }
   .list td.ed { cursor:text } .list td.ed:hover { box-shadow:inset 0 0 0 1px #9DB4DA }
@@ -157,7 +165,7 @@
   .hist.txt .t { background:#E3EAF5; border-radius:12px; padding:10px 12px; margin-top:6px } .hist.txt.in .t { background:#EFEFEF }
 
   main.wide .cbar .btn { white-space:nowrap }
-  @media (max-width:860px) { .cbar input[type=search], .cbar select { flex:1 1 100%; max-width:none } #cx { display:none } .list, .list .lnk { font-size:17px } }
+  @media (max-width:860px) { .cbar input[type=search], .cbar select { flex:1 1 100%; max-width:none } #cx { display:none } #cf { display:block } .list, .list .lnk { font-size:17px } }
 
   /* ---------- Phone: menu slides in, tiles 2x2, table stacks ---------- */
   @media (max-width: 860px) {
@@ -271,15 +279,19 @@ async function counts() {
 }
 
 // Menu slots: each one opens our page, or a link the broker sets on Brokerage > Desk settings
+// 4th value true = coming soon: agents see it greyed out. Broker and admin can still open it.
 const ME_MENU = [
-  ["today", "#/", "Today"], ["crm", "#/crm", "My CRM"], ["desk", "#/desk", "My Commissions & Compliance Desk"],
-  ["closed", "#/closed", "My Closed Properties"], ["marketing", "#/marketing", "My Marketing (Listings & Farming)"],
-  ["tasks", "#/tasks", "My Tasks"], ["tools", "https://tools.ribbonway.com/home", "Tools"] ];
+  ["home", "#/", "My Desk"], ["tools", "https://tools.ribbonway.com/home", "Tools", false, "Forms, links and everything the office gives you, in one place."],
+  ["closed", "#/closed", "My Closed Properties", false, "Every closing you've had with us, who the client was, and who to call this week."],
+  ["today", "#/today", "Today", true, "Your deals, tasks and people to contact, on one page."], ["crm", "#/crm", "My CRM", true, "Your leads and where each one stands."],
+  ["desk", "#/desk", "My Commissions & Compliance Desk", true, "Paperwork status and what you're getting paid."],
+  ["marketing", "#/marketing", "My Marketing (Listings & Farming)", true, "Listing flyers, social posts and mailings."], ["tasks", "#/tasks", "My Tasks", true, "What's due and what's late."] ];
+const isSoon = m => m[3] && !SET.links[m[0]];
 async function chrome(title, active) {
   $("title").textContent = title;
   side.classList.remove("open");
   tilesEl.innerHTML = "";
-  app.classList.remove("wide"); closeRec(); if (!ME.staff) $("search").style.display = "";
+  app.classList.remove("wide"); closeRec(); closeFilter(); $("search").style.display = ME.boss ? "" : "none";
   const n = ME.staff ? { need:0, hot:0, today:0, late:0, pond:0, crm:0 } : await counts();
   const link = (h, label, key, count) => {
     const ext = h.startsWith("http");
@@ -297,7 +309,8 @@ async function chrome(title, active) {
       link("#/admin/flow", "Lead routing", "a-flow") + link("#/admin/ponds", "Ponds", "pond-b", n.pond) +
       link("#/admin/plans", "Follow-up plans", "a-plans") + link("https://cda.ribbonway.com/compliance/", "Compliance") +
       link("#/admin/emails", "Held emails", "a-emails") + link("#/admin/desk", "Desk settings", "a-desk");
-  else navEl.innerHTML = ME_MENU.map(([k, h, label]) => link(SET.links[k] || h, label, k, counts_[k])).join("");
+  else { const go = m => link(SET.links[m[0]] || m[1], m[2], m[0], counts_[m[0]]);
+    navEl.innerHTML = ME_MENU.filter(m => !isSoon(m)).map(go).join("") + `<div class="navgroup" style="margin-top:10px">Coming soon</div>` + ME_MENU.filter(isSoon).map(m => ME.boss ? go(m) : `<span class="soonlink">${m[2]}</span>`).join(""); }
   $("foot").innerHTML = `${esc(ME.full_name)}<br><a href="#" id="signout">Sign out</a>`;
   $("signout").onclick = async e => { e.preventDefault(); await sb.auth.signOut(); location.hash = ""; location.reload(); };
   $("who").textContent = etNow().toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric" });
@@ -310,7 +323,18 @@ const leadCard = c => `
     <div class="meta">${esc(c.source || "Lead")} · came in ${ago(c.created_at)}</div>
   </a>`;
 
-// ---------------- Today (home): broker message, pipeline strip, my deals, who to contact ----------------
+// ---------------- My Desk (home): what works now, big; the rest marked coming soon ----------------
+async function showHome() {
+  await chrome("My Desk", "home");
+  const tile = m => { const u = SET.links[m[0]] || m[1], live = !isSoon(m), ext = u.startsWith("http") ? 'target="_blank" rel="noopener"' : "";
+    return `<div class="mtile ${live || ME.boss ? "" : "soon"}"><h3>${m[2]}</h3><p>${m[4]}</p>${live ? `<a class="btn" href="${esc(u)}" ${ext}>Open</a>` : ME.boss ? `<a class="btn small ghost" href="${esc(u)}" ${ext}>Preview</a>` : `<span class="btn small">Coming soon</span>`}</div>`; };
+  const list = ME_MENU.filter(m => m[0] !== "home");
+  app.innerHTML = `${SET.broker_message ? `<div class="brokerbar"><strong>From Tracy:</strong> ${esc(SET.broker_message)}</div>` : ""}
+    <div class="grid2" style="gap:14px">${list.filter(m => !isSoon(m)).map(tile).join("")}</div>
+    <div class="sechead">Coming soon${ME.boss ? " (agents can't open these yet; you can)" : ""}</div><div class="mtiles">${list.filter(isSoon).map(tile).join("")}</div>`;
+}
+
+// ---------------- Today: broker message, pipeline strip, my deals, who to contact ----------------
 async function stageCounts() {
   const mine = () => sb.from("contacts").select("id", { count:"exact", head:true }).eq("owner_agent_id", ME.id);
   const yr = new Date(etNow().getFullYear(), 0, 1).toISOString();
@@ -555,7 +579,7 @@ async function showDesk() {
 
 // ---------------- My Closed Properties: a list you type in, Call this week, and a record with the call/text/note log ----------------
 // CL holds what's on screen. Every read and save goes through the closed_* database functions, which check whose closing it is.
-let CL = { rows:[], tab:"all", q:"", type:"", sort:["closed", -1], who:"", agents:[], open:null, form:null };
+let CL = { rows:[], tab:"all", q:"", type:"", sort:["closed", -1], f:{}, show:200, agents:[], open:null };
 const OUTCOMES = ["Talked", "Left voicemail", "No answer", "Wrong number", "Do not call"];
 const cKey = r => r.id + "|" + r.side;
 const cSide = r => r.rental ? (r.side === "listing" ? "Landlord" : "Tenant") : r.side === "listing" ? "Seller" : "Buyer";
@@ -571,7 +595,7 @@ function callList() {
   const now = etNow(), mon = new Date(now); mon.setHours(0,0,0,0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
   const sun = new Date(mon); sun.setDate(sun.getDate() + 7);
   const seen = new Set(), out = [];
-  for (const r of CL.rows) for (const c of r.clients) {
+  for (const r of CL.rows.filter(r => passes(r))) for (const c of r.clients) {
     if (!c.phone || c.dnc || seen.has(c.contact) || (c.bad_phone && !c.week)) continue;
     if (!c.ok && r.side === "listing") continue;   // tax records show today's owner, so an unchecked seller name may be the buyer
     const closed = cDay(r.closed); let ann = null;
@@ -586,63 +610,132 @@ function callList() {
     else continue;
     seen.add(c.contact); out.push({ r, c, rank, why, tie: rank === 3 ? -quiet : -closed });
   }
-  return out.sort((a, b) => a.rank - b.rank || a.tie - b.tie).slice(0, 10);
+  const n = {};
+  return out.sort((a, b) => a.rank - b.rank || a.tie - b.tie).filter(x => (n[x.r.agent] = (n[x.r.agent] || 0) + 1) <= 10);   // 10 per agent
 }
 const weekDone = c => c.week && c.week.outcome !== "No answer";
 const weekText = c => !c.week ? "" : c.week.kind === "text" ? `Texted ${shortDay(c.week.at)}` : `${c.week.outcome} ${shortDay(c.week.at)}`;
 
+const CANT = "Couldn't load the list. Refresh the page, and email Tracy if it keeps happening.";
+// One agent's rows, tagged with the agent's name. Closings of agents who left carry the name Bright has.
+async function loadAgent(x) {
+  const { data, error } = await sb.rpc("closed_list", { p_agent:x.id, p_former:!x.id });
+  return error || !data?.ok ? null : data.rows.map(r => ({ ...r, agent: x.id ? x.name : (r.bright || "No name") + " (left)", agentId: x.id }));
+}
 async function showClosed() {
   await chrome("My Closed Properties", "closed");
   app.innerHTML = `<p class="empty">Loading…</p>`;
-  if (ME.boss && !CL.agents.length) CL.agents = (await sb.rpc("closed_agents")).data || [];
-  const former = CL.who === "former";
-  const { data, error } = await sb.rpc("closed_list", { p_agent: CL.who && !former ? CL.who : null, p_former: former });
-  if (error || !data?.ok) { app.innerHTML = `<p class="empty">${error ? "Couldn't load the list. Refresh the page, and email Tracy if it keeps happening." : "This page isn't open yet. Tracy will let you know when it is."}</p>`; return; }
-  CL.rows = data.rows; app.classList.add("wide"); $("search").style.display = "none"; drawClosed();   // this page has its own search box
+  const no = t => { app.innerHTML = `<p class="empty">${t}</p>`; };
+  if (ME.boss) {   // broker: every agent's closings in one list, loaded 8 agents at a time
+    const { data: ag, error } = await sb.rpc("closed_agents");
+    if (error) return no(CANT);
+    CL.agents = ag || []; const todo = [...CL.agents], got = []; let bad = false;
+    await Promise.all(Array.from({ length:8 }, async () => { for (let x; !bad && (x = todo.shift());) { const rows = await loadAgent(x); rows ? got.push(...rows) : bad = true; } }));
+    if (bad) return no(CANT);
+    CL.rows = got;
+  } else {
+    const { data, error } = await sb.rpc("closed_list", { p_agent:null, p_former:false });
+    if (error || !data?.ok) return no(error ? CANT : "This page isn't open yet. Tracy will let you know when it is.");
+    CL.rows = data.rows; }
+  if (location.hash !== "#/closed") return;   // they moved on while it was loading
+  app.classList.add("wide"); $("search").style.display = "none"; drawClosed();   // this page has its own search box
 }
+// A filter for every column. Pick-list columns keep a set of picked values, text columns keep words and filled in / blank.
+const COLS = () => [...(ME.boss ? [["agent","Agent"]] : []), ["address","Address"],["city","City"],["closed","Closed"],["price","Price"],["side","Side"],["client","Client"],["phone","Phone"],["email","Email"],["status","Status"]];
+const PICK = { agent:r => r.agent, city:r => (r.city || "").trim() || "(blank)", closed:r => String(r.closed).slice(0, 4), side:r => cSide(r), status:r => CST[cStat(r)] };
+const TEXT = { address:r => [r.address, r.mls], client:r => r.clients.map(c => c.name), phone:r => r.clients.map(c => c.phone), email:r => r.clients.map(c => c.email) };
+const digits = t => String(t || "").replace(/\D/g, "");
+function colOk(r, k, f) {
+  if (!f) return true;
+  if (k in PICK) return !f.set.size || f.set.has(PICK[k](r));
+  if (k === "price") return (!f.min || Number(r.price || 0) >= f.min) && (!f.max || Number(r.price || 0) <= f.max);
+  const v = TEXT[k](r).filter(Boolean);
+  if (f.has === "yes" && !v.length || f.has === "no" && v.length) return false;
+  if (!f.text) return true;
+  return v.some(x => x.toLowerCase().includes(f.text.toLowerCase()) || (k === "phone" && digits(f.text) && digits(x).includes(digits(f.text))));
+}
+const isOn = f => !!f && !!(f.set?.size || f.text || f.has || f.min || f.max);
+const passes = (r, skip) => inType(r) && Object.keys(CL.f).every(k => k === skip || colOk(r, k, CL.f[k]));
 function closedRows() {
   const q = CL.q.toLowerCase(), [k, dir] = CL.sort;
-  const val = { address:r => r.address, city:r => r.city, closed:r => r.closed, price:r => Number(r.price || 0), side:r => cSide(r), client:r => r.clients[0]?.name || "~",
+  const val = { agent:r => r.agent, address:r => r.address, city:r => r.city, closed:r => r.closed, price:r => Number(r.price || 0), side:r => cSide(r), client:r => r.clients[0]?.name || "~",
                 phone:r => r.clients[0]?.phone || "~", email:r => r.clients[0]?.email || "~", status:r => cStat(r) }[k];
-  return CL.rows.filter(r => inType(r) && (CL.tab === "all" || CL.view?.has(cKey(r))) &&
-      (!q || [r.address, r.city, r.mls, ...r.clients.flatMap(c => [c.name, c.phone, c.email])].join(" ").toLowerCase().includes(q)))
-    .sort((a, b) => { const x = val(a) ?? "", y = val(b) ?? ""; return (x < y ? -1 : x > y ? 1 : 0) * dir; });
+  return CL.rows.filter(r => passes(r) && (CL.tab === "all" || CL.view?.has(cKey(r))) &&
+      (!q || [r.agent, r.address, r.city, r.mls, ...r.clients.flatMap(c => [c.name, c.phone, c.email])].join(" ").toLowerCase().includes(q)))
+    .sort((a, b) => { const x = val(a) ?? "", y = val(b) ?? ""; return (x < y ? -1 : x > y ? 1 : 0) * dir || (a.closed < b.closed ? 1 : a.closed > b.closed ? -1 : 0); });
+}
+const refilter = () => { if (CL.tab !== "all" && CL.tab !== "calls") setTab(CL.tab); drawTabs(); drawChips(); drawList(); };
+function drawChips() {
+  const say1 = (k, f) => k in PICK ? (f.set.size > 2 ? `${f.set.size} picked` : [...f.set].join(", ")) : k === "price" ? `${f.min ? "from " + money(f.min) : ""} ${f.max ? "up to " + money(f.max) : ""}`.trim()
+    : [f.has === "yes" ? "filled in" : f.has === "no" ? "blank" : "", f.text ? `"${f.text}"` : ""].filter(Boolean).join(", ");
+  const on = COLS().filter(([k]) => isOn(CL.f[k]));
+  $("cchips").innerHTML = on.map(([k, l]) => `<button class="chip on" data-x="${k}" aria-label="Remove ${l} filter">${l}: ${esc(say1(k, CL.f[k]))} &nbsp;✕</button>`).join("") + (on.length ? `<button class="chip" data-x="*">Clear all filters</button>` : "");
+  $("cchips").querySelectorAll("[data-x]").forEach(b => b.onclick = () => { if (b.dataset.x === "*") CL.f = {}; else delete CL.f[b.dataset.x]; closeFilter(); refilter(); });
+}
+let pop = document.createElement("div"); pop.className = "fpop"; pop.setAttribute("role", "dialog"); document.body.appendChild(pop);
+const closeFilter = () => { pop.classList.remove("open"); pop.innerHTML = ""; if ($("cf")) $("cf").value = ""; };
+document.addEventListener("mousedown", e => { if (pop.classList.contains("open") && !pop.contains(e.target) && !e.target.closest?.("[data-fl2]")) closeFilter(); });
+function openFilter(k, at) {
+  const label = COLS().find(c => c[0] === k)[1], num = t => Number(String(t).replace(/[^0-9.]/g, "")) || 0;
+  const f = CL.f[k] ||= k in PICK ? { set:new Set() } : k === "price" ? { min:0, max:0 } : { text:"", has:"" };
+  let body;
+  if (k in PICK) {
+    const n = {}; CL.rows.filter(r => passes(r, k)).forEach(r => { const v = PICK[k](r); n[v] = (n[v] || 0) + 1; }); f.set.forEach(v => n[v] ||= 0);
+    const vals = Object.keys(n).sort((a, b) => k === "closed" ? b - a : (a.endsWith(" (left)") - b.endsWith(" (left)")) || a.localeCompare(b));
+    body = `${vals.length > 8 ? `<input type="search" id="fq" placeholder="Find ${label.toLowerCase()}" aria-label="Find in list">` : ""}<div class="fvals">${vals.map(v => `<label><input type="checkbox" value="${esc(v)}" ${f.set.has(v) ? "checked" : ""}><span>${esc(v)}</span><small>${n[v]}</small></label>`).join("")}</div>`;
+  } else if (k === "price") body = `<label for="fmin">From</label><input type="text" inputmode="numeric" id="fmin" value="${f.min || ""}" placeholder="200000"><label for="fmax">Up to</label><input type="text" inputmode="numeric" id="fmax" value="${f.max || ""}" placeholder="400000">`;
+  else body = `<label for="ftx">Contains</label><input type="text" id="ftx" value="${esc(f.text)}" autocomplete="off">${k === "address" ? "" : `<div class="outs" style="margin-top:12px">${[["","All"],["yes","Filled in"],["no","Blank"]].map(([v, l]) => `<button data-h="${v}" class="${f.has === v ? "on" : ""}">${l}</button>`).join("")}</div>`}`;
+  pop.innerHTML = `<strong>Filter by ${label.toLowerCase()}</strong>${body}<div style="display:flex;gap:8px;margin-top:12px"><button class="btn small" id="fok">Done</button><button class="btn small ghost" id="fno">Clear</button></div>`;
+  pop.classList.add("open");
+  if (!isPhone() && at) { const b = at.getBoundingClientRect(); pop.style.left = Math.max(8, Math.min(b.left, innerWidth - 340)) + "px"; pop.style.top = Math.max(8, Math.min(b.bottom + 4, innerHeight - pop.offsetHeight - 8)) + "px"; } else pop.style.left = pop.style.top = "";
+  $("fok").onclick = closeFilter; $("fno").onclick = () => { delete CL.f[k]; closeFilter(); refilter(); };
+  pop.querySelectorAll(".fvals input").forEach(i => i.onchange = () => { i.checked ? f.set.add(i.value) : f.set.delete(i.value); refilter(); });
+  if ($("fq")) $("fq").oninput = e => { const t = e.target.value.toLowerCase(); pop.querySelectorAll(".fvals label").forEach(l => l.style.display = l.textContent.toLowerCase().includes(t) ? "" : "none"); };
+  let wait; const soon = fn => e => { clearTimeout(wait); wait = setTimeout(() => { fn(e.target.value); refilter(); }, 250); };
+  if ($("ftx")) $("ftx").oninput = soon(v => f.text = v.trim());
+  if ($("fmin")) { $("fmin").oninput = soon(v => f.min = num(v)); $("fmax").oninput = soon(v => f.max = num(v)); }
+  pop.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { f.has = b.dataset.h; pop.querySelectorAll("[data-h]").forEach(x => x.classList.toggle("on", x === b)); refilter(); });
+  if (!isPhone()) pop.querySelector("input[type=search], input[type=text]")?.focus();
 }
 function setTab(t) { CL.tab = t; CL.view = new Set(CL.rows.filter(r => cStat(r) === t).map(cKey)); }   // a row stays put while you type in it
 function drawTabs() {
-  const all = CL.rows.filter(inType), n = s => all.filter(r => cStat(r) === s).length, calls = callList();
-  $("ctabs").innerHTML = [["all", `All closed (${all.length})`], ["calls", `Call this week (${calls.filter(x => weekDone(x.c)).length} of ${calls.length} done)`],
-    ["need", `Need client (${n("need")})`], ["check", `Check name (${n("check")})`], ["ok", `Confirmed (${n("ok")})`]]
+  const all = CL.rows.filter(r => passes(r)), n = s => all.filter(r => cStat(r) === s).length, calls = callList();
+  $("ctabs").innerHTML = [["all", `All closed (${all.length.toLocaleString()})`], ["calls", `Call this week (${calls.filter(x => weekDone(x.c)).length} of ${calls.length} done)`],
+    ["need", `Need client (${n("need").toLocaleString()})`], ["check", `Check name (${n("check")})`], ["ok", `Confirmed (${n("ok")})`]]
     .map(([k, l]) => `<button data-t="${k}" class="${CL.tab === k ? "on" : ""}">${l}</button>`).join("");
   $("ctabs").querySelectorAll("button").forEach(b => b.onclick = () => { setTab(b.dataset.t); say(""); drawTabs(); drawList(); });
 }
 function drawClosed() {
-  app.innerHTML = `${ME.boss ? `<div class="who2"><label for="cw">Show closings for</label><select id="cw"><option value="">Me (${esc(ME.full_name)})</option>${CL.agents.filter(a => a.id !== ME.id).map(a => `<option value="${a.id || "former"}" ${CL.who === (a.id || "former") ? "selected" : ""}>${esc(a.name)} (${a.n})</option>`).join("")}</select></div>` : ""}<div class="cbar"><input type="search" id="cq" placeholder="Search address, client, phone" aria-label="Search closings" value="${esc(CL.q)}">
+  app.innerHTML = `<div class="cbar"><input type="search" id="cq" placeholder="${ME.boss ? "Search agent, address, client" : "Search address, client, phone"}" aria-label="Search closings" value="${esc(CL.q)}">
       <select id="cty" aria-label="Sales or rentals"><option value="">Sales and rentals</option><option value="sales" ${CL.type === "sales" ? "selected" : ""}>Sales only</option><option value="rentals" ${CL.type === "rentals" ? "selected" : ""}>Rentals only</option></select>
+      <select id="cf" aria-label="Filter by column"><option value="">Filter by…</option>${COLS().map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
       <button class="btn small ghost" id="cx">Export to Excel</button></div>
-    <div class="ctabs" id="ctabs"></div><div class="lwrap" id="clist"></div><p id="cmsg" class="msg" role="status"></p>`;
+    <div class="cchips" id="cchips"></div><div class="ctabs" id="ctabs"></div><div class="lwrap" id="clist"></div><p id="cmsg" class="msg" role="status"></p>`;
   $("cq").oninput = e => { CL.q = e.target.value; drawList(); };
-  if ($("cw")) $("cw").onchange = e => { CL.who = e.target.value; CL.q = ""; CL.tab = "all"; closeRec(); showClosed(); };
   $("cty").onchange = e => { CL.type = e.target.value; drawTabs(); drawList(); };
+  $("cf").onchange = e => { if (e.target.value) openFilter(e.target.value); };
   $("cx").onclick = exportClosed;
-  drawTabs(); drawList();
+  drawTabs(); drawChips(); drawList();
 }
 const cell = (r, f) => { const c = r.clients[0], v = c?.[f];
   return `<td class="ed" tabindex="0" data-f="${f}" title="${esc(v || "")}">${v ? esc(v) + (f === "phone" && c.bad_phone ? ` <span class="st need">Wrong number</span>` : "") + (f === "name" && r.clients.length > 1 ? ` <span class="st plain">+${r.clients.length - 1}</span>` : "") : `<span class="add">Click to add</span>`}</td>`; };
-const rowHtml = r => `<td><button class="lnk" data-open>${esc(r.address)}</button></td><td>${esc(r.city || "")}</td><td>${cDay(r.closed).toLocaleDateString("en-US", { month:"2-digit", day:"2-digit", year:"2-digit" })}</td><td>${money(r.price)}</td><td>${cSide(r)}</td>
+const rowHtml = r => `${ME.boss ? `<td class="ag" title="${esc(r.agent)}">${esc(r.agent)}</td>` : ""}<td><button class="lnk" data-open title="${esc(r.address)}">${esc(r.address)}</button></td><td class="ct">${esc(r.city || "")}</td><td>${cDay(r.closed).toLocaleDateString("en-US", { month:"2-digit", day:"2-digit", year:"2-digit" })}</td><td>${money(r.price)}</td><td>${cSide(r)}</td>
   ${cell(r, "name")}${cell(r, "phone")}${cell(r, "email")}<td>${cPill(r)}</td>`;
 const isPhone = () => matchMedia("(max-width: 860px)").matches;
-function drawList() {
+function drawList(more = false) {
   const box = $("clist"); if (!box) return;
+  if (!more) CL.show = 200;
   if (CL.tab === "calls") return drawCalls(box);
-  const rows = closedRows(), small = isPhone();
+  const every = closedRows(), rows = every.slice(0, CL.show), small = isPhone();
   if (!rows.length) { box.innerHTML = `<p class="empty" style="padding:16px">${CL.rows.length ? "Nothing matches." : "No closings yet."}</p>`; return; }
   const heads = small ? [["address","Address"],["client","Client"],["status","Status"]]
-    : [["address","Address"],["city","City"],["closed","Closed"],["price","Price"],["side","Side"],["client","Client"],["phone","Phone"],["email","Email"],["status","Status"]];
-  const arrow = k => CL.sort[0] === k ? (CL.sort[1] > 0 ? " ▲" : " ▼") : "";
-  box.innerHTML = `<table class="list"><thead><tr>${heads.map(([k, l]) => `<th><button data-s="${k}">${l}${arrow(k)}</button></th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr data-k="${cKey(r)}">${small
-    ? `<td style="white-space:normal;padding:8px 10px"><button class="lnk" data-open>${esc(r.address)}</button><div class="meta" style="margin:0">${fmtDate(r.closed)} · ${cSide(r)}</div></td><td style="white-space:normal">${r.clients.length ? esc(r.clients.map(c => c.name).join(", ")) : `<span class="add">Add</span>`}</td><td>${cPill(r)}</td>`
-    : rowHtml(r)}</tr>`).join("")}</tbody></table>`;
+    : COLS();
+  const arrow = k => CL.sort[0] === k ? (CL.sort[1] > 0 ? " ↑" : " ↓") : "";
+  box.innerHTML = `<table class="list ${ME.boss ? "b" : ""}"><thead><tr>${heads.map(([k, l]) => `<th><div><button data-s="${k}">${l}${arrow(k)}</button>${small ? "" : `<button class="fb ${isOn(CL.f[k]) ? "on" : ""}" data-fl2="${k}" aria-label="Filter by ${l}" title="Filter by ${l}"><span>${isOn(CL.f[k]) ? "▼" : "▽"}</span></button>`}</div></th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr data-k="${cKey(r)}">${small
+    ? `<td style="white-space:normal;padding:8px 10px"><button class="lnk" data-open>${esc(r.address)}</button><div class="meta" style="margin:0">${fmtDate(r.closed)} · ${cSide(r)}${ME.boss ? `<br>${esc(r.agent)}` : ""}</div></td><td style="white-space:normal">${r.clients.length ? esc(r.clients.map(c => c.name).join(", ")) : `<span class="add">Add</span>`}</td><td>${cPill(r)}</td>`
+    : rowHtml(r)}</tr>`).join("")}</tbody></table>${every.length > rows.length ? `<p style="padding:0 16px"><button class="btn small ghost" id="cmore">Show 200 more</button> <span class="note">Showing ${rows.length.toLocaleString()} of ${every.length.toLocaleString()}</span></p>` : ""}`;
+  if ($("cmore")) $("cmore").onclick = () => { CL.show += 200; drawList(true); };
+  box.querySelectorAll("[data-fl2]").forEach(b => b.onclick = () => openFilter(b.dataset.fl2, b));
   box.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { const k = b.dataset.s; CL.sort = [k, CL.sort[0] === k ? -CL.sort[1] : k === "closed" || k === "price" ? -1 : 1]; drawList(); });
   box.querySelectorAll("tbody tr").forEach(tr => {
     if (small) tr.onclick = () => openRec(tr.dataset.k);
@@ -683,15 +776,15 @@ function redrawRow(key) {
   const val = busy?.value; tr.innerHTML = rowHtml(r); wireRow(tr);
   if (bf) { const td = tr.querySelector(`[data-f=${bf}]`); editCell(td); td.querySelector("input").value = val; }
 }
-async function reloadRows() {
-  const former = CL.who === "former", { data } = await sb.rpc("closed_list", { p_agent: CL.who && !former ? CL.who : null, p_former: former });
-  if (data?.ok) CL.rows = data.rows;
+async function reloadRows(r) {   // only the agent whose row changed
+  if (ME.boss) { const x = CL.agents.find(a => a.id === r.agentId), rows = x && await loadAgent(x); if (rows) CL.rows = CL.rows.filter(o => o.agentId !== r.agentId).concat(rows); return; }
+  const { data } = await sb.rpc("closed_list", { p_agent:null, p_former:false }); if (data?.ok) CL.rows = data.rows;
 }
 function say(text, bad) { const m = $("cmsg"); if (m) { m.className = "msg " + (bad ? "bad" : "good"); m.textContent = text; } const r = $("rmsg2"); if (r) { r.className = "msg " + (bad ? "bad" : "good"); r.textContent = text; } }
 async function saveClient(r, deal, v, confirm = false) {
   const { data, error } = await sb.rpc("closed_save_client", { p_property:r.id, p_side:r.side, p_deal:deal, p_name:v.name ?? null, p_phone:v.phone ?? null, p_email:v.email ?? null, p_confirm:confirm });
   if (error || !data?.ok) { say("Didn't save: " + (data?.error || "try again"), true); return false; }
-  await reloadRows(); say(`Saved: ${r.address}`); redrawRow(cKey(r)); if ($("ctabs")) drawTabs(); return data.deal;
+  await reloadRows(r); say(`Saved: ${r.address}`); redrawRow(cKey(r)); if ($("ctabs")) drawTabs(); return data.deal;
 }
 
 // ---- Call this week ----
@@ -699,10 +792,10 @@ function drawCalls(box) {
   const list = callList(), small = isPhone();
   if (!list.length) { box.innerHTML = `<p class="empty" style="padding:16px">Nobody to call yet. People show up here once they have a phone number and a name you've checked.</p>`; return; }
   const btns = x => `<button class="btn small" data-a="call">Call</button> <button class="btn small ghost" data-a="text">Text</button> <button class="btn small ghost" data-a="log">Log it</button>`;
-  box.innerHTML = `<table class="list"><thead><tr>${(small ? ["Client"] : ["Client","Why this week","Phone","Property","This week",""]).map(h => `<th class="plain">${h}</th>`).join("")}</tr></thead><tbody>` +
+  box.innerHTML = `<table class="list"><thead><tr>${(small ? ["Client"] : [...(ME.boss ? ["Agent"] : []), "Client","Why this week","Phone","Property","This week",""]).map(h => `<th class="plain">${h}</th>`).join("")}</tr></thead><tbody>` +
     list.map((x, i) => { const st = x.c.week ? `<span class="st ${weekDone(x.c) ? "ok" : "check"}">${esc(weekText(x.c))}</span>` : `<span class="st plain">Not called</span>`, nm = `<button class="lnk" data-a="open">${esc(x.c.name)}</button>${x.c.ok ? "" : ` <span class="st check">Check name</span>`}`;
-      return `<tr data-i="${i}">${small ? `<td style="white-space:normal;padding:12px 10px">${nm}<div>${esc(x.why)}</div><div class="meta">${esc(x.r.address)} · ${esc(x.c.phone)}</div><div style="margin:8px 0">${st}</div>${btns(x)}</td>`
-        : `<td>${nm}</td><td class="why2">${esc(x.why)}</td><td>${esc(x.c.phone)}</td><td>${esc(x.r.address)}</td><td>${st}</td><td>${btns(x)}</td>`}</tr>`; }).join("") + `</tbody></table>`;
+      return `<tr data-i="${i}">${small ? `<td style="white-space:normal;padding:12px 10px">${nm}<div>${esc(x.why)}</div><div class="meta">${esc(x.r.address)} · ${esc(x.c.phone)}${ME.boss ? "<br>" + esc(x.r.agent) : ""}</div><div style="margin:8px 0">${st}</div>${btns(x)}</td>`
+        : `${ME.boss ? `<td class="ag">${esc(x.r.agent)}</td>` : ""}<td>${nm}</td><td class="why2">${esc(x.why)}</td><td>${esc(x.c.phone)}</td><td>${esc(x.r.address)}</td><td>${st}</td><td>${btns(x)}</td>`}</tr>`; }).join("") + `</tbody></table>`;
   box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const x = list[b.closest("tr").dataset.i], a = b.dataset.a;
     if (a === "call") location.href = "tel:" + x.c.phone.replace(/\D/g, "");
     openRec(cKey(x.r), x.c.deal, a === "text" ? "text" : a === "open" ? null : "call"); });
@@ -718,7 +811,7 @@ async function openRec(key, deal = null, form = null) {
   CL.open = { key, deal: c?.deal || null };
   const canPhone = c?.phone && !c.dnc, dig = (c?.phone || "").replace(/\D/g, "");
   rec.innerHTML = `<button class="btn small ghost x" id="rx">Close</button><h2>${esc(r.address)}</h2>
-    <div class="meta">${esc([r.city, r.state].filter(Boolean).join(", "))} · closed ${fmtDate(r.closed)} · ${money(r.price)} · my side: ${cSide(r)}</div>
+    <div class="meta">${esc([r.city, r.state].filter(Boolean).join(", "))} · closed ${fmtDate(r.closed)} · ${money(r.price)} · my side: ${cSide(r)}${ME.boss ? "<br>Agent: " + esc(r.agent) : ""}</div>
     ${r.clients.length > 1 ? `<div class="chips" style="margin:14px 0 0">${r.clients.map(x => `<button class="chip ${x.deal === c?.deal ? "on" : ""}" data-d="${x.deal}">${esc(x.name)}</button>`).join("")}</div>` : ""}
     ${c && !c.ok ? `<div class="hotbar"><strong>Is ${esc(c.name)} your client?</strong><br>${r.side === "listing" ? "This name came from public records, so it could be the person who bought the home." : "This name came from public records."}
       <div style="display:flex;gap:8px;margin-top:10px"><button class="btn small" id="ryes">Yes, my client</button><button class="btn small ghost" id="rno">Not my client</button></div></div>` : ""}
@@ -740,7 +833,7 @@ async function openRec(key, deal = null, form = null) {
   const again = async (d, f) => { await openRec(key, d, f); if (isPhone() || CL.tab === "calls") drawList(); };
   if ($("ryes")) $("ryes").onclick = async () => { if (await saveClient(r, c.deal, {}, true)) again(c.deal); };
   if ($("rno")) $("rno").onclick = async () => { const { data } = await sb.rpc("closed_not_client", { p_deal:c.deal }); if (!data?.ok) return say("Didn't save: " + (data?.error || "try again"), true);
-    await reloadRows(); redrawRow(key); drawTabs(); await again(null); say("Taken off. Add the right client below."); };
+    await reloadRows(r); redrawRow(key); drawTabs(); await again(null); say("Taken off. Add the right client below."); };
   if ($("radd2")) $("radd2").onclick = () => openRec(key, "new");
   $("rsave").onclick = async () => {
     const v = {}, name = $("rn1").value.trim(), phone = $("rp1").value.trim(), email = $("re1").value.trim();
@@ -774,14 +867,14 @@ function logForm(r, c, kind, again) {
     const { data, error } = await sb.rpc("closed_log", { p_deal:c.deal, p_kind:kind, p_body:body || null, p_outcome:pick, p_next:$("lnext")?.value || null });
     if (error || !data?.ok) { btn.disabled = false; return say("Didn't save: " + (data?.error || "try again"), true); }
     if (kind === "text") location.href = `sms:${c.phone.replace(/\D/g, "")}?&body=${encodeURIComponent(body)}`;
-    await reloadRows(); redrawRow(cKey(r)); drawTabs(); await again(c.deal); say({ call:"Call saved.", text:"Text saved.", note:"Note saved." }[kind]); };
+    await reloadRows(r); redrawRow(cKey(r)); drawTabs(); await again(c.deal); say({ call:"Call saved.", text:"Text saved.", note:"Note saved." }[kind]); };
 }
 // Export what's on the screen. One line per client.
 function exportClosed() {
   const q = v => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
   const rows = CL.tab === "calls" ? callList().map(x => ({ ...x.r, clients:[x.c] })) : closedRows();
-  const lines = [["Address","City","State","Closed","Price","My side","Client","Phone","Email","Status"], ...rows.flatMap(r => (r.clients.length ? r.clients : [{}]).map(c =>
-    [r.address, r.city, r.state, r.closed, r.price, cSide(r), c.name, c.phone, c.email, CST[!c.name ? "need" : c.ok ? "ok" : "check"]]))];
+  const lines = [[...(ME.boss ? ["Agent"] : []), "Address","City","State","Closed","Price","My side","Client","Phone","Email","Status"], ...rows.flatMap(r => (r.clients.length ? r.clients : [{}]).map(c =>
+    [...(ME.boss ? [r.agent] : []), r.address, r.city, r.state, r.closed, r.price, cSide(r), c.name, c.phone, c.email, CST[!c.name ? "need" : c.ok ? "ok" : "check"]]))];
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.map(l => l.map(q).join(",")).join("\r\n")], { type:"text/csv" })); a.download = "My Closed Properties.csv"; a.click(); URL.revokeObjectURL(a.href);
 }
 
@@ -810,10 +903,10 @@ async function showMarketing() {
 // ---------------- Brokerage > Desk settings: broker message + where each menu item / tile points ----------------
 async function showDeskSettings() {
   await chrome("Desk settings", "a-desk");
-  const slots = [...ME_MENU.filter(m => m[0] !== "today").map(m => [m[0], m[2], m[1]]), ["cda", "Start a CDA button", "https://cda.ribbonway.com"],
+  const slots = [...ME_MENU.filter(m => m[0] !== "today" && m[0] !== "home").map(m => [m[0], m[2], m[1]]), ["cda", "Start a CDA button", "https://cda.ribbonway.com"],
                  ...MKT.map(t => [t[1], "Marketing tile: " + t[2], t[4]])];
   app.innerHTML = `<div class="narrow">
-    <label for="bm">Message at the top of every agent's Today page</label><textarea id="bm">${esc(SET.broker_message)}</textarea>
+    <label for="bm">Message at the top of every agent's My Desk and Today pages</label><textarea id="bm">${esc(SET.broker_message)}</textarea>
     <h2>Where each item opens</h2>
     <p class="note">Leave a box blank to use our own page. Paste a link (for example a Sierra, GoHighLevel or marketing site page) to send agents there instead.</p>
     ${slots.map(([k, label, def]) => `<label for="l_${k}">${esc(label)}</label><input type="text" id="l_${k}" value="${esc(SET.links[k] || "")}" placeholder="${esc(!def ? "Blank = coming soon" : def.startsWith("#") ? "Blank = our own page" : "Blank = " + def)}">`).join("")}
@@ -1091,20 +1184,21 @@ async function route() {
   window.scrollTo(0, 0);
   if (h.startsWith("#/p/")) return showPerson(h.slice(4));
   if (h.startsWith("#/crm")) { const [, , list, term] = h.split("/"); return showCrm(list || "all", term ? decodeURIComponent(term) : ""); }
+  if (h === "#/today") return showToday();
   if (h === "#/tasks") return showTasks();
   if (h === "#/pond") return showPond();
   if (h === "#/desk") return showDesk();
   if (h === "#/closed") return showClosed();
   if (h === "#/marketing") return showMarketing();
-  if (h.startsWith("#/admin/agents/")) return (ME.boss || ME.staff) ? showAgentEdit(decodeURIComponent(h.slice(15))) : showToday();
-  if (h.startsWith("#/admin/agents")) return (ME.boss || ME.staff) ? showAgents() : showToday();
+  if (h.startsWith("#/admin/agents/")) return (ME.boss || ME.staff) ? showAgentEdit(decodeURIComponent(h.slice(15))) : showHome();
+  if (h.startsWith("#/admin/agents")) return (ME.boss || ME.staff) ? showAgents() : showHome();
   if (ME.staff) return showAgents();
   if (h.startsWith("#/admin")) {
-    if (!ME.boss) return showToday();
+    if (!ME.boss) return showHome();
     if (h === "#/admin/ponds") return showPond("pond-b");
     return ({ "#/admin":showBroker, "#/admin/flow":showFlow, "#/admin/plans":showPlans, "#/admin/emails":showEmails, "#/admin/agents":showAgents, "#/admin/desk":showDeskSettings }[h] || showBroker)();
   }
-  return showToday();
+  return showHome();
 }
 
 async function start(user) {
