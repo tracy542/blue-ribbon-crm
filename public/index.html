@@ -74,6 +74,7 @@
   label { display:block; font-weight:600; margin:12px 0 4px }
   input[type=text], input[type=email], input[type=date], input[type=number], input[type=search], select, textarea { width:100%; min-height:46px; font:17px Inter, system-ui, sans-serif; padding:10px 12px; border:1px solid #C9CED6; border-radius:10px; background:#fff }
   textarea { min-height:110px }
+  input.pin { width:100%; min-height:46px; font:600 22px Inter, system-ui, sans-serif; letter-spacing:.3em; padding:8px 12px; border:1px solid #C9CED6; border-radius:10px; background:#fff }
   .empty { color:var(--muted) }
   .stat { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px }
   .stat b { display:block; font-size:30px }
@@ -220,6 +221,9 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const cfg = await fetch("/api/config").then(r => r.json());
 if (!cfg.ok) { document.getElementById("app").textContent = "The CRM isn't connected yet. Email Tracy."; throw new Error(cfg.error); }
+// A used-up email link comes back with an error on the address. Clear it first, or it would sign out someone who is already in.
+const badLink = /[#&]error(_code)?=/.test(location.hash);
+if (badLink) history.replaceState(null, "", location.pathname);
 const sb = createClient(cfg.url, cfg.anonKey);
 
 const $ = id => document.getElementById(id);
@@ -245,7 +249,7 @@ const startOfToday = () => { const e = etNow(); const d = new Date(e); d.setHour
 const d30 = () => new Date(Date.now() - 30*86400000).toISOString();
 const d7 = () => new Date(Date.now() - 7*86400000).toISOString();
 
-let ME = null, PONDS = [], OFFICES = [], SET = { broker_message:"", links:{} };
+let PIN = {}, ME = null, PONDS = [], OFFICES = [], SET = { broker_message:"", links:{} };
 
 $("menubtn").onclick = () => side.classList.toggle("open");
 $("search").addEventListener("keydown", e => { if (e.key === "Enter") location.hash = "#/crm/all/" + encodeURIComponent(e.target.value.trim()); });
@@ -254,13 +258,51 @@ $("search").addEventListener("keydown", e => { if (e.key === "Enter") location.h
 function showLogin() {
   side.style.display = "none"; $("menubtn").style.display = "none"; $("search").style.display = "none"; tilesEl.innerHTML = "";
   $("title").textContent = "Blue Ribbon CRM";
-  app.innerHTML = `<div class="narrow"><h2>Sign in</h2><p>Type your Blue Ribbon email. We'll email you a link that signs you in. No password.</p>
-    <label for="em">Email</label><input type="email" id="em" autocomplete="email">
-    <p><button class="btn" id="go">Email me a link</button></p><p id="msg" class="msg"></p></div>`;
+  let code = ""; try { code = localStorage.getItem("br_code") || ""; } catch {}
+  app.innerHTML = `<div class="narrow" style="max-width:440px"><h2>Sign in</h2>
+    ${badLink ? `<p class="msg bad">That email link was already used or is too old. Sign in below, or ask for a new one.</p>` : ""}
+    <form id="pf"><label for="pc">Agent code (7 numbers)</label><input type="text" id="pc" inputmode="numeric" maxlength="7" autocomplete="username" value="${esc(code)}">
+    <label for="pp">PIN (6 numbers)</label><input type="password" id="pp" class="pin" inputmode="numeric" maxlength="6" autocomplete="current-password">
+    <p><button class="btn" id="pgo">Sign in</button></p></form><p id="pmsg" class="msg" role="status"></p>
+    <div style="border-top:1px solid var(--line);margin-top:24px;padding-top:8px"><h2>First time, or forgot your PIN?</h2><p>We'll email you a link. Open it, then pick your PIN.</p>
+    <label for="em">Blue Ribbon email</label><input type="email" id="em" autocomplete="email">
+    <p><button class="btn ghost" id="go">Email me a link</button></p><p id="msg" class="msg" role="status"></p></div></div>`;
+  $(code ? "pp" : "pc").focus();
+  $("pf").onsubmit = async e => {
+    e.preventDefault(); const c = $("pc").value.trim(), pin = $("pp").value.trim(), m = $("pmsg"), btn = $("pgo"); m.className = "msg bad";
+    if (!/^\d{7}$/.test(c)) return m.textContent = "Your agent code is 7 numbers.";
+    if (!/^\d{6}$/.test(pin)) return m.textContent = "Your PIN is 6 numbers.";
+    btn.disabled = true; m.className = "msg"; m.textContent = "Signing in…";
+    let d; try { d = await fetch(cfg.url + "/functions/v1/pin-login", { method:"POST", headers:{ "Content-Type":"application/json", apikey:cfg.anonKey, Authorization:"Bearer " + cfg.anonKey }, body:JSON.stringify({ code:c, pin }) }).then(r => r.json()); } catch {}
+    if (d?.ok) { const { error } = await sb.auth.setSession({ access_token:d.access_token, refresh_token:d.refresh_token });
+      if (!error) { try { localStorage.setItem("br_code", c); } catch {} location.reload(); return; } }
+    btn.disabled = false; $("pp").value = ""; $("pp").focus(); m.className = "msg bad";
+    m.textContent = d?.error === "wrong" ? "That code and PIN don't match. If you haven't picked a PIN yet, use the email link below." : d?.error === "locked" ? `Too many wrong tries. Wait ${d.minutes} minutes, or use the email link below.` : "Couldn't sign you in. Try again in a minute.";
+  };
   $("go").onclick = async () => {
-    const email = $("em").value.trim();
+    const email = $("em").value.trim(), m = $("msg"); if (!email) return;
     const { error } = await sb.auth.signInWithOtp({ email, options:{ emailRedirectTo: location.origin } });
-    $("msg").textContent = error ? "Couldn't send the link. Wait a minute and try again, or email Tracy." : "Check your email for the link.";
+    m.className = "msg " + (error ? "bad" : "good");
+    m.textContent = !error ? "Check your email for the link. It signs you in to whichever browser it opens." : error.status === 429 ? "Too many links have been sent. Wait an hour and try again." : "Couldn't send the link. Wait a minute and try again, or email Tracy.";
+  };
+}
+// Pick or change the PIN. Shows by itself the first time someone gets in with the email link.
+function showPin(code, first) {
+  $("ucmBody").innerHTML = `<h2 id="ucmT">${first ? "Pick your PIN" : "Change your PIN"}</h2>
+    <p>Next time, sign in with your agent code <strong>${esc(code)}</strong> and this PIN. No email needed.</p>
+    <form id="nf"><label for="n1">New PIN (6 numbers)</label><input type="password" id="n1" class="pin" inputmode="numeric" maxlength="6" autocomplete="new-password">
+    <label for="n2">Type it again</label><input type="password" id="n2" class="pin" inputmode="numeric" maxlength="6" autocomplete="new-password">
+    <p style="margin-top:16px"><button class="btn">Save my PIN</button> <button type="button" class="btn ghost" id="nno">${first ? "Later" : "Cancel"}</button></p></form><p id="nmsg" class="msg" role="status"></p>`;
+  $("ucm").classList.add("open"); $("n1").focus();
+  $("nno").onclick = () => $("ucm").classList.remove("open");
+  $("nf").onsubmit = async e => {
+    e.preventDefault(); const a = $("n1").value.trim(), m = $("nmsg"); m.className = "msg bad";
+    if (!/^\d{6}$/.test(a)) return m.textContent = "Your PIN needs to be 6 numbers.";
+    if (a !== $("n2").value.trim()) return m.textContent = "Those two don't match.";
+    const { data, error } = await sb.rpc("pin_set", { p_pin:a });
+    if (error || !data?.ok) return m.textContent = data?.error || "Didn't save. Try again.";
+    try { localStorage.setItem("br_code", code); } catch {}
+    $("ucmBody").innerHTML = `<h2>PIN saved</h2><p>From now on, sign in with <strong>${esc(code)}</strong> and your PIN.</p><p><button class="btn" id="nok">OK</button></p>`; $("nok").onclick = () => $("ucm").classList.remove("open");
   };
 }
 
@@ -311,7 +353,8 @@ async function chrome(title, active) {
       link("#/admin/emails", "Held emails", "a-emails") + link("#/admin/desk", "Desk settings", "a-desk");
   else { const go = m => link(SET.links[m[0]] || m[1], m[2], m[0], counts_[m[0]]);
     navEl.innerHTML = ME_MENU.filter(m => !isSoon(m)).map(go).join("") + `<div class="navgroup" style="margin-top:10px">Coming soon</div>` + ME_MENU.filter(isSoon).map(m => ME.boss ? go(m) : `<span class="soonlink">${m[2]}</span>`).join(""); }
-  $("foot").innerHTML = `${esc(ME.full_name)}<br><a href="#" id="signout">Sign out</a>`;
+  $("foot").innerHTML = `${esc(ME.full_name)}<br>${PIN.code ? `<a href="#" id="chpin">Change PIN</a> · ` : ""}<a href="#" id="signout">Sign out</a>`;
+  if ($("chpin")) $("chpin").onclick = e => { e.preventDefault(); showPin(PIN.code, false); };
   $("signout").onclick = async e => { e.preventDefault(); await sb.auth.signOut(); location.hash = ""; location.reload(); };
   $("who").textContent = etNow().toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric" });
 }
@@ -1211,8 +1254,10 @@ async function start(user) {
   if (ME.staff) $("search").style.display = "none";
   [PONDS, OFFICES] = await Promise.all([ sb.from("ponds").select("id, name").order("name").then(r => r.data || []),
                                          sb.from("offices").select("id, name").order("name").then(r => r.data || []) ]);
+  PIN = (await sb.rpc("pin_status")).data || {};
   window.onhashchange = route;
-  route();
+  await route();
+  if (PIN.code && !PIN.has) showPin(PIN.code, true);
 }
 
 const { data: { session } } = await sb.auth.getSession();
