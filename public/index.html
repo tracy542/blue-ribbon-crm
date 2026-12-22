@@ -127,6 +127,7 @@
   main.wide { max-width:none; padding:0 12px 48px }
   .cbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:14px 0 }
   .cbar input[type=search] { flex:0 1 300px } .cbar select { width:auto; max-width:320px } .cbar .btn { margin-left:auto }
+  .who2 { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-top:14px } .who2 label { margin:0; font-size:18px } .who2 select { flex:0 1 420px; border:2px solid var(--navy); font-weight:600 }
   .ctabs { display:flex; gap:24px; border-bottom:1px solid #CFD4DA; overflow-x:auto }
   .ctabs button { border:0; background:none; font:17px Inter, system-ui, sans-serif; color:var(--ink); padding:12px 0; min-height:48px; white-space:nowrap; cursor:pointer; border-bottom:4px solid transparent }
   .ctabs button.on { font-weight:700; border-bottom-color:var(--navy) }
@@ -616,8 +617,7 @@ function drawTabs() {
   $("ctabs").querySelectorAll("button").forEach(b => b.onclick = () => { setTab(b.dataset.t); say(""); drawTabs(); drawList(); });
 }
 function drawClosed() {
-  app.innerHTML = `<div class="cbar"><input type="search" id="cq" placeholder="Search address, client, phone" aria-label="Search closings" value="${esc(CL.q)}">
-      ${ME.boss ? `<select id="cw" aria-label="Whose closings"><option value="">My closings</option>${CL.agents.filter(a => a.id !== ME.id).map(a => `<option value="${a.id || "former"}" ${CL.who === (a.id || "former") ? "selected" : ""}>${esc(a.name)} (${a.n})</option>`).join("")}</select>` : ""}
+  app.innerHTML = `${ME.boss ? `<div class="who2"><label for="cw">Show closings for</label><select id="cw"><option value="">Me (${esc(ME.full_name)})</option>${CL.agents.filter(a => a.id !== ME.id).map(a => `<option value="${a.id || "former"}" ${CL.who === (a.id || "former") ? "selected" : ""}>${esc(a.name)} (${a.n})</option>`).join("")}</select></div>` : ""}<div class="cbar"><input type="search" id="cq" placeholder="Search address, client, phone" aria-label="Search closings" value="${esc(CL.q)}">
       <select id="cty" aria-label="Sales or rentals"><option value="">Sales and rentals</option><option value="sales" ${CL.type === "sales" ? "selected" : ""}>Sales only</option><option value="rentals" ${CL.type === "rentals" ? "selected" : ""}>Rentals only</option></select>
       <button class="btn small ghost" id="cx">Export to Excel</button></div>
     <div class="ctabs" id="ctabs"></div><div class="lwrap" id="clist"></div><p id="cmsg" class="msg" role="status"></p>`;
