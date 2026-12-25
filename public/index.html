@@ -525,7 +525,7 @@ async function showPerson(id) {
     <div class="cols">
       <div>
         <div class="panel">
-          <div class="meta" style="margin:0">${esc(STAGES[c.stage] || c.stage)} · ${esc(c.source || "Lead")}${inPond ? " · in the office pond" : ""}</div>
+          <div class="meta" style="margin:0">${esc(STAGES[c.stage] || c.stage)} · ${esc(c.source || "Lead")}${c.came_from ? " · from " + esc(c.came_from) : ""}${inPond ? " · in the office pond" : ""}</div>
           ${c.hot_reason ? `<div class="hotbar">${esc(c.hot_reason)}</div>` : ""}
           ${inPond ? "" : `<div class="stages" aria-label="Stage">${STAGE_BTNS.map(k => `<button data-stage="${k}" class="${(c.stage === k || (k === "showing" && c.stage === "client")) ? "on" : ""}">${STAGES[k]}</button>`).join("")}</div><p id="smsg" class="msg" style="margin:0"></p>`}
           ${inPond ? `<p><button class="btn" id="claim">Take this lead</button></p><p id="cmsg" class="msg"></p>` : `

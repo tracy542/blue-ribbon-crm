@@ -29,6 +29,7 @@ export default async function handler(req, res) {
     idx_lead_id: body.idx_lead_id ?? null, kind: body.kind,
     mls_number: body.mls_number ?? null, address: body.address ?? null, price: body.price ?? null,
     at: body.at ?? null, source: body.source ?? "Blue Ribbon Homes", source_event_id: body.source_event_id ?? null,
+    came_from: body.came_from ? String(body.came_from).slice(0, 120) : null, // which ad or site sent them
   };
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;

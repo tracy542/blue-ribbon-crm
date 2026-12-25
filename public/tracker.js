@@ -1,6 +1,6 @@
 // Blue Ribbon CRM — IDX Broker tracker. Loaded by one line in IDX Broker > Sub-Headers > Global:
 // <script src="https://blue-ribbon-crm.vercel.app/tracker.js" defer></script>
-// Source of truth: idx-broker/header-script.html (same code).
+// This file is the source of truth. (idx-broker/header-script.html is the older pasted copy, without Spotly.)
 
 (function () {
   var ENDPOINT = "https://blue-ribbon-crm.vercel.app/api/idx-event";
@@ -35,13 +35,21 @@
     };
   }
 
+  // Came here from Spotly? (set by the website's idx-loanbox.js) Then it's a Spotly lead, with where they came from.
+  function spotly() {
+    try {
+      if (sessionStorage.getItem("brand") !== "spotly") return null;
+      return { from: localStorage.getItem("spotlyFrom") || null };
+    } catch (e) { return null; }
+  }
+
   // Send one event (plain text so the browser doesn't block it)
   function send(kind) {
     var who = buyer();
     if (!who) return;                                   // only signed-in buyers
-    var l = listing();
+    var l = listing(), sp = spotly();
     var body = {
-      kind: kind, source: "Blue Ribbon Homes", at: new Date().toISOString(),
+      kind: kind, source: sp ? "Spotly" : "Blue Ribbon Homes", came_from: sp ? sp.from : null, at: new Date().toISOString(),
       source_event_id: [kind, who.email, l.mls_number || location.pathname, Date.now()].join(":")
     };
     for (var a in who) body[a] = who[a];
@@ -54,6 +62,12 @@
   }
 
   function start() {
+    // Spotly visitor who just made an account: send it once, even if they never open a home
+    try {
+      var who = spotly() && buyer();
+      if (who && localStorage.getItem("spotlyReg") !== who.email) { localStorage.setItem("spotlyReg", who.email); send("registered"); }
+    } catch (e) { /* never break the site */ }
+
     // Opening a listing detail page = one view
     if (/\/idx\/details\/listing\//.test(location.pathname)) send("viewed");
 
