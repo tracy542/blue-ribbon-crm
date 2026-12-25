@@ -30,6 +30,7 @@ export default async function handler(req, res) {
     mls_number: body.mls_number ?? null, address: body.address ?? null, price: body.price ?? null,
     at: body.at ?? null, source: body.source ?? "Blue Ribbon Homes", source_event_id: body.source_event_id ?? null,
     came_from: body.came_from ? String(body.came_from).slice(0, 120) : null, // which ad or site sent them
+    agent: /^[a-z0-9-]{1,60}$/.test(body.agent || "") ? body.agent : null, // whose Spotly page they came in on
   };
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;

@@ -39,7 +39,7 @@
   function spotly() {
     try {
       if (sessionStorage.getItem("brand") !== "spotly") return null;
-      return { from: localStorage.getItem("spotlyFrom") || null };
+      return { from: localStorage.getItem("spotlyFrom") || null, agent: sessionStorage.getItem("spotlyAgent") || null };
     } catch (e) { return null; }
   }
 
@@ -49,7 +49,7 @@
     if (!who) return;                                   // only signed-in buyers
     var l = listing(), sp = spotly();
     var body = {
-      kind: kind, source: sp ? "Spotly" : "Blue Ribbon Homes", came_from: sp ? sp.from : null, at: new Date().toISOString(),
+      kind: kind, source: sp ? "Spotly" : "Blue Ribbon Homes", came_from: sp ? sp.from : null, agent: sp ? sp.agent : null, at: new Date().toISOString(),
       source_event_id: [kind, who.email, l.mls_number || location.pathname, Date.now()].join(":")
     };
     for (var a in who) body[a] = who[a];
